@@ -9,6 +9,7 @@ import { ProjectRow } from '@/components/ProjectRow'
 import { ResponseChart } from '@/components/ResponseChart'
 import { Button } from '@/components/ui/button'
 import { LinkButton } from '@/components/ui/link-button'
+import { isWholeMonth } from '@/lib/chart'
 import { duration, useFormat } from '@/lib/format'
 import { useNow } from '@/lib/hooks'
 import { useNavigation } from '@/lib/navigation'
@@ -81,7 +82,7 @@ function Details({ project }: { project: ProjectView }) {
   ]
   if (release?.publishedAt) items.push([t('project.released'), format.day(new Date(release.publishedAt))])
   items.push([t('project.server'), server?.name ?? t('common.none')])
-  if (history?.uptimePercent != null) items.push([t('project.uptime'), digits(format.percent(history.uptimePercent))])
+  if (history?.uptimePercent != null) items.push([t(isWholeMonth(history.points) ? 'project.uptime' : 'project.uptimeKnown'), digits(format.percent(history.uptimePercent))])
   if (renewal) items.push([t('project.serverRenews'), format.date(renewal.date)])
 
   return (
@@ -194,14 +195,15 @@ function HealthHeadline({ project }: { project: ProjectView }) {
       </Headline>
     )
   const uptime = history?.uptimePercent
+  const whole = history !== null && isWholeMonth(history.points)
   return (
     <Headline
       text={
-        uptime == null
+        uptime == null || (!whole && uptime >= 100)
           ? t('say.answers')
           : uptime >= 100
             ? t('say.neverDown')
-            : t('say.upFor', { percent: format.percent(uptime) })
+            : t(whole ? 'say.upFor' : 'say.upForKnown', { percent: format.percent(uptime) })
       }
     >
       {milliseconds(health.ms)}
@@ -251,7 +253,9 @@ function Rail({ project }: { project: ProjectView }) {
               })}
             />
           ) : (
-            <p className="text-dim">{t(known ? 'project.noIncidents' : 'project.incidentsUnknown')}</p>
+            <p className="text-dim">{t(
+                !known ? 'project.incidentsUnknown' : isWholeMonth(project.history.points) ? 'project.noIncidents' : 'project.noIncidentsKnown'
+              )}</p>
           )}
         </section>
       )}

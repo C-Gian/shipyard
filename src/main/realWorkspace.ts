@@ -1,20 +1,20 @@
-import { isMonitored, type Project } from '../shared/model'
-import {
-  noHealth,
-  type ConnectionsView,
-  type HealthView,
-  type HistoryView,
-  type ReleaseView,
-  type RepositoryView,
-  type SignalView,
-  type SyncView,
-  type TokenKind
+import type { Project } from '../shared/model'
+import type {
+  ConnectionsView,
+  HealthView,
+  HistoryView,
+  ReleaseView,
+  RepositoryView,
+  SignalView,
+  SyncView,
+  TokenKind
 } from '../shared/state'
 import { Connections } from './connections'
 import type { DataStore } from './data/dataStore'
 import { DataSync } from './data/dataSync'
 import { GitHubApi } from './github/githubApi'
 import { GitHubLibrary } from './github/githubLibrary'
+import { HealthMonitor } from './health/healthMonitor'
 import type { Fetch } from './net/http'
 import type { Preferences } from './preferences'
 import type { TokenVault } from './secrets'
@@ -24,14 +24,20 @@ export interface RealWorkspaceParts {
   /** Where this PC keeps its copy. */
   folder: string
   fetch: Fetch
+  isOnline: () => boolean
+  now: () => Date
   addresses: ServiceAddresses
   preferences: Preferences
   vault: TokenVault
+  /** Time between two requests to UptimeRobot. */
+  uptimeRobotPaceMs: number
   onChange: () => void
 }
 
 export interface ServiceAddresses {
   github: string
+  healthchecks: string
+  uptimeRobot: string
 }
 
 /** The owner's projects, from the data repository and the copy on this PC. */
@@ -40,6 +46,7 @@ export class RealWorkspace implements Workspace {
   readonly #connections: Connections
   readonly #sync: DataSync
   readonly #library: GitHubLibrary
+  readonly #health: HealthMonitor
 
   constructor(parts: RealWorkspaceParts) {
     this.#parts = parts
@@ -53,6 +60,7 @@ export class RealWorkspace implements Workspace {
       onChange: () => {
         onChange()
         void this.#library.catchUp()
+        void this.#health.catchUp()
       }
     })
     this.#library = new GitHubLibrary({
@@ -61,6 +69,12 @@ export class RealWorkspace implements Workspace {
       api: () => this.#github('github'),
       projects: () => this.store.read().projects,
       onChange
+    })
+    this.#health = new HealthMonitor({
+      ...parts,
+      connections: this.#connections,
+      projects: () => this.store.read().projects,
+      slowThresholdMs: () => this.store.read().settings.slowThresholdMs
     })
   }
 
@@ -74,11 +88,11 @@ export class RealWorkspace implements Workspace {
   }
 
   health(project: Project): HealthView {
-    return isMonitored(project) ? { ...noHealth, kind: 'unknown' } : noHealth
+    return this.#health.health(project)
   }
 
-  history(): HistoryView | null {
-    return null
+  history(project: Project): HistoryView | null {
+    return this.#health.history(project)
   }
 
   release(project: Project): ReleaseView | null {
@@ -95,15 +109,15 @@ export class RealWorkspace implements Workspace {
   }
 
   signals(): SignalView[] | null {
-    return null
+    return this.#health.signals()
   }
 
   network(): 'online' | 'offline' {
-    return 'online'
+    return this.#health.network
   }
 
   checks(): { running: boolean; lastAt: string | null } {
-    return { running: false, lastAt: null }
+    return this.#health.checks()
   }
 
   connections(): ConnectionsView {
@@ -122,15 +136,17 @@ export class RealWorkspace implements Workspace {
   start(): void {
     this.#sync.start()
     this.#library.start()
+    this.#health.start()
   }
 
   stop(): void {
     this.#sync.stop()
     this.#library.stop()
+    this.#health.stop()
   }
 
   runChecks(): Promise<void> {
-    return Promise.resolve()
+    return this.#health.run()
   }
 
   synchronize(): Promise<void> {
@@ -147,11 +163,14 @@ export class RealWorkspace implements Workspace {
   #verify(kind: TokenKind): void {
     if (kind === 'data') void this.#sync.run()
     if (kind === 'github') void this.#library.refresh()
+    if (kind === 'healthchecks') void this.#health.run()
+    if (kind === 'uptimerobot') void this.#health.watch()
   }
 
   removeToken(kind: TokenKind): Promise<void> {
     this.#connections.forget(kind)
     if (kind === 'data') this.#sync.disconnect()
+    if (kind === 'healthchecks' || kind === 'uptimerobot') this.#health.forget(kind)
     return Promise.resolve()
   }
 

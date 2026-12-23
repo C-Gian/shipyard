@@ -37,6 +37,15 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **Removing a token keeps the copy on this PC.**
 - **The tests use a fake GitHub on this PC** (`--services=`). An installed Shipyard ignores that switch.
 
+## Milestone 5: health
+
+- **Any answer below 400 is good;** redirects are followed. An error page or no answer within 10 seconds is a failure.
+- **After one failure the state is "Unknown", after two it is "Down".**
+- **When nothing answers, Shipyard also tries GitHub.** If that fails too, the problem is this PC: it says "No connection" and counts no failure.
+- **History comes from Shipyard itself while it is open,** and from UptimeRobot for the rest. The percentage comes only from UptimeRobot. If some of the 30 days are missing, the words say so.
+- **UptimeRobot is matched by address:** the monitor must have the same address as the project. It is read every half hour, at most one request every 7 seconds, because the free plan allows 10 a minute.
+- **Healthchecks.io accepts only a read-only key: Review.** Any other key would let Shipyard see the secret address of each check, so it is shown as refused. One key covers one Healthchecks.io project.
+
 ## Checks
 
 - **The secret scan skips `release/`,** like the other generated folders. It is made by `npm run dist`, is ignored by Git, and holds the libraries of other people with their authors' addresses. What is committed is still scanned, always.

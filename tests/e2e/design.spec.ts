@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
-import { expect, test } from './launch'
+import { expect, setSize, test } from './launch'
 
 
 // Compares the app with the live prototype, both drawn by the same Electron.
@@ -20,17 +20,6 @@ const sizes = [
   [1340, 810],
   [2560, 1440]
 ] as const
-
-/** Lays the page out at an exact size, larger than the screen if needed. One pixel is one pixel. */
-async function setSize(page: Page, width: number, height: number): Promise<void> {
-  const session = await page.context().newCDPSession(page)
-  await session.send('Emulation.setDeviceMetricsOverride', {
-    width,
-    height,
-    deviceScaleFactor: 1,
-    mobile: false
-  })
-}
 
 async function openPrototype(app: ElectronApplication): Promise<Page> {
   const opened = app.waitForEvent('window')

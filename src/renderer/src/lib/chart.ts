@@ -8,6 +8,11 @@ export function axisMaximum(points: readonly HistoryPoint[]): number {
   return top <= usualMaximum ? usualMaximum : Math.ceil(top / 100) * 100
 }
 
+/** Whether the 30 days are known almost entirely: a day may be missing. */
+export function isWholeMonth(points: readonly HistoryPoint[]): boolean {
+  return points.filter((point) => point === null).length <= 4
+}
+
 export interface Curve {
   line: string
   /** The line closed down to the bottom, when it has no gaps. */

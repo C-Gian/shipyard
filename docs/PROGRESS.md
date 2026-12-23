@@ -8,7 +8,7 @@ To resume: read `CLAUDE.md`, `docs/SPEC.md`, `docs/DECISIONS.md` and this file, 
 | 2. Install and update | Done. The update from 0.1.0 to 0.1.1 was really tried, from the published installer |
 | 3. Design, demo and projects | Done. Home is compared pixel by pixel with the prototype by the tests |
 | 4. Real data | Done, tried only with a simulated GitHub: no real token was used |
-| 5. Health | To do |
+| 5. Health | Done, tried with simulated services. Healthchecks.io and UptimeRobot follow their documentation: no real key was used |
 | 6. Servers, credit and warnings | To do |
 | 7. Finishing | To do. Stop at 0.9.x: the owner decides on 1.0.0 |
 

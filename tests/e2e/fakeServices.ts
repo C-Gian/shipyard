@@ -6,6 +6,8 @@ const shaOf = (text: string): string => createHash('sha1').update(text).digest('
 
 export const dataToken = 'invented-data-token-1111'
 export const githubToken = 'invented-read-token-2222'
+export const healthchecksKey = 'invented-checks-key-4444'
+export const uptimeRobotKey = 'invented-robot-key-5555'
 
 interface FakeRepo {
   isPrivate: boolean
@@ -14,7 +16,7 @@ interface FakeRepo {
   files: Map<string, string>
 }
 
-/** GitHub, on this PC, with invented data. Each token sees only what it should. */
+/** GitHub, Healthchecks.io, UptimeRobot and some sites, on this PC, with invented data. */
 export class FakeServices {
   readonly #server: Server
   address = ''
@@ -22,6 +24,13 @@ export class FakeServices {
   requests: string[] = []
   tokens = new Set([dataToken, githubToken])
   canWrite = true
+  /** Invented sites, at /site/<name>: the status they answer, or null for no answer at all. */
+  sites = new Map<string, number | null>()
+  siteDelayMs = 0
+  signals: { name: string; status: string; last_ping: string | null; unique_key: string }[] = []
+  /** Interruptions of the first site, as UptimeRobot tells them. */
+  incidents: { startedAt: string; resolvedAt: string | null }[] = []
+  uptime = 100
   repos = new Map<string, FakeRepo>()
 
   constructor() {
@@ -54,15 +63,50 @@ export class FakeServices {
   async #answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', this.address)
     this.requests.push(`${request.method ?? ''} ${url.pathname}`)
+    if (url.pathname.startsWith('/site/')) {
+      const status = this.sites.get(url.pathname.slice('/site/'.length)) ?? null
+      if (status === null) request.socket.destroy()
+      else
+        setTimeout(() => {
+          response.writeHead(status).end('hello')
+        }, this.siteDelayMs)
+      return
+    }
     const chunks: Buffer[] = []
     for await (const chunk of request) chunks.push(chunk as Buffer)
     const text = Buffer.concat(chunks).toString()
     const body = (text ? JSON.parse(text) : {}) as Record<string, string>
     const [status, answer] = url.pathname.startsWith('/github/')
       ? this.#github(request, url.pathname.slice('/github'.length), body)
-      : [404, {}]
+      : url.pathname.startsWith('/healthchecks/')
+        ? request.headers['x-api-key'] === healthchecksKey
+          ? [200, { checks: this.signals }]
+          : [401, {}]
+        : url.pathname.startsWith('/uptimerobot/')
+          ? this.#uptimeRobot(request, url)
+          : [404, {}]
     response.writeHead(status, { 'Content-Type': 'application/json' })
     response.end(typeof answer === 'string' ? answer : JSON.stringify(answer))
+  }
+
+  #uptimeRobot({ headers }: IncomingMessage, url: URL): [number, unknown] {
+    if (headers.authorization !== `Bearer ${uptimeRobotKey}`) return [401, {}]
+    const path = url.pathname.slice('/uptimerobot'.length)
+    const [first] = this.sites.keys()
+    if (path === '/monitors') return [200, { nextLink: null, data: [{ id: 7, url: `${this.address}/site/${first ?? ''}` }] }]
+    if (path === '/incidents')
+      return [200, { nextLink: null, data: this.incidents.map((incident) => ({ ...incident, monitor: { id: 7 } })) }]
+    if (path === '/monitors/7/stats/uptime') return [200, { uptime: this.uptime }]
+    if (path === '/monitors/7/stats/response-time') {
+      const from = Date.parse(url.searchParams.get('from') ?? '')
+      // The monitor was made ten days ago: before that there is nothing.
+      const time_series = Array.from({ length: 10 * 24 }, (_, hour) => ({
+        timestamp: new Date(from + (20 * 24 + hour) * 3_600_000).toISOString(),
+        value: 180 + (hour % 9) * 12
+      }))
+      return [200, { time_series }]
+    }
+    return [404, {}]
   }
 
   #github({ method = 'GET', headers }: IncomingMessage, path: string, body: Record<string, string>): [number, unknown] {
@@ -75,7 +119,7 @@ export class FakeServices {
       archived: false,
       pushed_at: repo.pushedAt
     })
-    if (path === '/user') return [200, {}]
+    if (path === '/' || path === '/user') return [200, {}]
     if (path === '/user/repos')
       return [200, token === githubToken ? [...this.repos].map(([name, repo]) => describe(name, repo)) : []]
 

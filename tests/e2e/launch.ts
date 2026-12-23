@@ -28,6 +28,17 @@ export const test = base.extend<Fixtures>({
   }
 })
 
+/** Lays the page out at an exact size, larger than the screen if needed. One pixel is one pixel. */
+export async function setSize(page: Page, width: number, height: number): Promise<void> {
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 1,
+    mobile: false
+  })
+}
+
 /** Settings, on one of its sections. */
 export async function openSettings(page: Page, section: string): Promise<void> {
   await page.keyboard.press('Control+4')

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, Menu, protocol, safeStorage, session } from 'electron'
+import { app, Menu, net, protocol, safeStorage, session } from 'electron'
 import { serveAppFile } from './appProtocol'
 import { DemoWorkspace } from './demo/demoWorkspace'
 import { registerIpc } from './ipc'
@@ -56,7 +56,20 @@ async function start(): Promise<void> {
             vault,
             onChange,
             fetch: (url, request) => network.fetch(url, request),
-            addresses: { github: options.fakeServices ? `${options.fakeServices}/github` : 'https://api.github.com' }
+            isOnline: () => net.isOnline(),
+            now,
+            uptimeRobotPaceMs: options.fakeServices ? 0 : 7000,
+            addresses: options.fakeServices
+              ? {
+                  github: `${options.fakeServices}/github`,
+                  healthchecks: `${options.fakeServices}/healthchecks`,
+                  uptimeRobot: `${options.fakeServices}/uptimerobot`
+                }
+              : {
+                  github: 'https://api.github.com',
+                  healthchecks: 'https://healthchecks.io',
+                  uptimeRobot: 'https://api.uptimerobot.com/v3'
+                }
           })
   })
   registerIpc(isOwn, shipyard)

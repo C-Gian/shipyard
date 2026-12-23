@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './launch'
+import { expect, setSize, test } from './launch'
 
 const list = (page: Page) => page.getByRole('complementary').first()
 const row = (page: Page, name: string) => list(page).getByRole('button', { name: new RegExp(`^${name},`) })
@@ -35,10 +35,16 @@ test('search and filters work together, and Esc clears the search', async ({ pag
   await expect.poll(async () => (await names(page)).length).toBe(15)
 })
 
-test('an unknown search says so', async ({ page }) => {
-  await page.getByRole('textbox', { name: 'Search projects' }).fill('zzz')
-  await expect(page.getByText('No project matches.')).toBeVisible()
-})
+for (const [width, height] of [[1340, 810], [800, 560]] as const) {
+  test(`an unknown search says so, at ${width}×${height}`, async ({ page }) => {
+    await setSize(page, width, height)
+    // In a compact window the field is only an icon until it is used.
+    await page.keyboard.press('/')
+    await page.keyboard.type('zzz')
+    await expect(page.getByRole('textbox', { name: 'Search projects' })).toHaveValue('zzz')
+    await expect(page.getByText('No project matches.')).toBeVisible()
+  })
+}
 
 test('the arrow keys move through the list', async ({ page }) => {
   await row(page, 'Beacon').click()
