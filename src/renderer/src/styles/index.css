@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: Geist;
+  src: url('../assets/fonts/Geist.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+
+/* Values from referenceUI/DESIGN_RULES.md. Dark theme only. */
+@theme {
+  --font-sans: Geist, 'Segoe UI', sans-serif;
+
+  --color-*: initial;
+  --color-bg: #090a0b;
+  --color-ink: #f4f5f5;
+  --color-text: #d9dddf;
+  /* "muted" in the design. shadcn/ui uses that name for a background. */
+  --color-dim: #b2b7ba;
+  --color-disabled: #8b9296;
+  --color-trace: #dde1e3;
+  --color-line: #24282b;
+  --color-control: #6b7276;
+  --color-row-hover: #15191a;
+  --color-row-selected: #24292b;
+  --color-button-hover: #1d2123;
+  --color-code: #202426;
+  --color-online: #55d9a5;
+  --color-slow: #f2b84b;
+  --color-down: #ff7259;
+  --color-win-close: #c42b1c;
+
+  /* Names that shadcn/ui components expect. */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-bg);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-row-selected);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-ink);
+  --color-primary-foreground: #0a0b0c;
+  --color-secondary: var(--color-bg);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-row-hover);
+  --color-muted-foreground: var(--color-dim);
+  --color-accent: var(--color-row-selected);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-down);
+  --color-border: var(--color-line);
+  --color-input: var(--color-control);
+  --color-ring: var(--color-ink);
+
+  /* Below 980 px the layout is compact: no prefix. */
+  --breakpoint-*: initial;
+  --breakpoint-medium: 980px;
+  --breakpoint-large: 1280px;
+  --breakpoint-wide: 1800px;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+
+  /* The design has no shadows. */
+  --shadow-*: initial;
+}
+
+@utility app-drag {
+  -webkit-app-region: drag;
+}
+
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font: 400 16px/24px var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

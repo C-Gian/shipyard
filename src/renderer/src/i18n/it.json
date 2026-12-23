@@ -1,0 +1,15 @@
+{
+  "app": {
+    "name": "Shipyard",
+    "version": "Versione {{version}}"
+  },
+  "welcome": {
+    "title": "Ogni progetto, a colpo d’occhio."
+  },
+  "window": {
+    "close": "Chiudi",
+    "maximize": "Ingrandisci",
+    "minimize": "Riduci a icona",
+    "restore": "Ripristina"
+  }
+}

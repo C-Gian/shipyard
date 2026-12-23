@@ -1,0 +1,50 @@
+# Dependencies and generated files
+node_modules/
+out/
+dist/
+release/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.vite/
+*.config.ts.*.mjs
+.eslintcache
+
+# Tools downloaded by scripts/gitleaks.mjs
+.tools/
+
+# Secrets and private data: never in this public repository
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+credentials*.json
+secrets*.json
+*.local
+*.local.*
+/data/
+/shipyard-data/
+/userData/
+
+# Archives, logs and dumps
+*.zip
+*.7z
+*.rar
+*.log
+*.dmp
+*.heapsnapshot
+
+# Personal editor and system files
+.vscode/
+.idea/
+.claude/settings.local.json
+CLAUDE.local.md
+.DS_Store
+Thumbs.db
+Desktop.ini

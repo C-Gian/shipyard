@@ -1,0 +1,33 @@
+title = "Shipyard"
+
+[extend]
+useDefault = true
+
+# This repository is public: personal data counts as a secret too.
+[[rules]]
+id = "ip-address"
+description = "IP address. Use one reserved for documentation, for example 192.0.2.10"
+regex = '''\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b'''
+[[rules.allowlists]]
+description = "Local and documentation addresses"
+regexTarget = "match"
+regexes = ['''^(?:127\.0\.0\.1|0\.0\.0\.0|192\.0\.2\.\d+|198\.51\.100\.\d+|203\.0\.113\.\d+)$''']
+
+[[rules]]
+id = "user-folder"
+description = "Personal folder path"
+regex = '''(?i)(?:[a-z]:[\\/]+users[\\/]+|/home/)([a-z0-9._-]+)'''
+secretGroup = 1
+
+[[rules]]
+id = "email-address"
+description = "Email address. Use one at example.com"
+regex = '''(?i)\b[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}\b'''
+[[rules.allowlists]]
+description = "Invented and public addresses"
+regexTarget = "match"
+regexes = ['''(?i)@(?:[a-z0-9-]+\.)*example\.(?:com|org|net)$''', '''(?i)@users\.noreply\.github\.com$''', '''(?i)^(?:noreply@anthropic\.com|git@github\.com)$''']
+
+[[allowlists]]
+description = "Downloaded or generated, never committed"
+paths = ['''(?:^|[\\/])(?:node_modules|\.tools|\.git|out|test-results|playwright-report)[\\/]''']

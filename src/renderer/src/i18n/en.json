@@ -1,0 +1,15 @@
+{
+  "app": {
+    "name": "Shipyard",
+    "version": "Version {{version}}"
+  },
+  "welcome": {
+    "title": "Every project, at a glance."
+  },
+  "window": {
+    "close": "Close",
+    "maximize": "Maximize",
+    "minimize": "Minimize",
+    "restore": "Restore"
+  }
+}
