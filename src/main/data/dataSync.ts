@@ -50,6 +50,11 @@ export class DataSync {
     return this.#refused ?? this.#parts.preferences.value.dataRepository
   }
 
+  /** The one that holds the data, whatever was asked for later. */
+  get repositoryInUse(): string | null {
+    return this.#parts.preferences.value.dataRepository
+  }
+
   get problem(): ConnectionsView['dataProblem'] {
     return this.#problem
   }
@@ -154,6 +159,8 @@ export class DataSync {
         delete: (path, sha) => api.delete(fullName, path, sha)
       })
       this.#lastAt = new Date().toISOString()
+      // The one in use works: a refused one has been shown long enough.
+      this.#refused = null
       this.#set('synced', null)
     } catch (error) {
       if (error instanceof ReadOnlyError) this.#set('failed', 'read-only')

@@ -115,6 +115,24 @@ test('refuses a public repository, one it cannot see, and explains a read-only t
   await expect(page.getByText('The data token can’t write here.')).toBeVisible()
 })
 
+test('a refused repository never takes the place of the one in use', async ({ pc, services }) => {
+  services.addRepo('example/open-data', { isPrivate: false })
+  const { page } = await pc()
+  await connect(page)
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await openSettings(page, 'Connections')
+  await page.getByRole('button', { name: 'Change repository' }).click()
+  await page.getByRole('textbox', { name: 'Repository, as owner/name' }).fill('example/open-data')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('This repository is public, so Shipyard won’t use it.')).toBeVisible()
+  await addIdea(page, 'Paper lantern')
+  await expect.poll(() => [...services.data.keys()]).toEqual(['projects/paper-lantern.json'])
+  expect(services.repos.get('example/open-data')?.files.size).toBe(0)
+  await openSettings(page, 'Connections')
+  await expect(page.getByText('example/fleet-data')).toBeVisible()
+  await expect(page.getByText('This repository is public')).toHaveCount(0)
+})
+
 test('stops using a data repository that becomes public', async ({ pc, services }) => {
   const { page } = await pc()
   await connect(page)

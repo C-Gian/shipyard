@@ -101,11 +101,11 @@ export class RealWorkspace implements Workspace {
   }
 
   repositories(): RepositoryView[] | null {
-    return this.#library.repositories(this.#sync.repository)
+    return this.#library.repositories(this.#sync.repositoryInUse)
   }
 
   newRepositories(): string[] {
-    return this.#library.newRepositories(this.store.read().settings.ignoredRepositories, this.#sync.repository)
+    return this.#library.newRepositories(this.store.read().settings.ignoredRepositories, this.#sync.repositoryInUse)
   }
 
   signals(): SignalView[] | null {
