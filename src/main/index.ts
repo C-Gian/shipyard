@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, Menu, protocol } from 'electron'
+import { app, Menu, protocol, safeStorage, session } from 'electron'
 import { serveAppFile } from './appProtocol'
 import { DemoWorkspace } from './demo/demoWorkspace'
 import { registerIpc } from './ipc'
@@ -9,6 +9,7 @@ import { Preferences } from './preferences'
 import { protectSession, protectWebContents } from './protections'
 import { RealWorkspace } from './realWorkspace'
 import { Shipyard } from './shipyard'
+import { TokenVault } from './secrets'
 import { githubUpdater } from './updates/githubUpdater'
 import { simulatedUpdater } from './updates/simulatedUpdater'
 import { appScheme, appUrl, isOwnUrl } from './urls'
@@ -38,13 +39,25 @@ async function start(): Promise<void> {
   const options = launchOptions()
   const preferences = new Preferences(app.getPath('userData'))
   if (options.demo) preferences.update({ demo: true })
+  const folder = app.getPath('userData')
+  const vault = new TokenVault(folder, safeStorage)
+  await vault.open()
+  // Apart from the interface: no cookies, no saved answers.
+  const network = session.fromPartition('services', { cache: false })
   const now = (): Date => new Date(Date.now() + options.clockOffsetMs)
   const shipyard = new Shipyard({
     updater: app.isPackaged ? githubUpdater() : simulatedUpdater(options.simulatedUpdate),
     preferences,
     clockOffsetMs: options.clockOffsetMs,
     workspace: (demo, onChange) =>
-      demo ? new DemoWorkspace(options.demo ?? 'down', now, onChange) : new RealWorkspace(onChange)
+      demo ? new DemoWorkspace(options.demo ?? 'down', now, onChange) : new RealWorkspace({
+            folder,
+            preferences,
+            vault,
+            onChange,
+            fetch: (url, request) => network.fetch(url, request),
+            addresses: { github: options.fakeServices ? `${options.fakeServices}/github` : 'https://api.github.com' }
+          })
   })
   registerIpc(isOwn, shipyard)
 

@@ -21,6 +21,8 @@
     "server-in-use": "Alcuni progetti girano ancora qui. Prima spostali su un altro server.",
     "no-encryption": "In questo momento Windows non può cifrare su questo PC, quindi il token non è stato salvato.",
     "not-in-demo": "Prima disattiva la modalità demo.",
+    "offline": "In questo momento GitHub non è raggiungibile. Controlla la connessione, poi riprova.",
+    "token-rejected": "GitHub ha rifiutato il token. Sostituiscilo, poi riprova.",
     "unexpected": "Qualcosa è andato storto e non è stato salvato nulla. Riprova."
   },
   "type": {

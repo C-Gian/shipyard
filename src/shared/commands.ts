@@ -81,6 +81,8 @@ export const commandErrors = [
   'server-in-use',
   'no-encryption',
   'not-in-demo',
+  'offline',
+  'token-rejected',
   'unexpected'
 ] as const
 export type CommandError = (typeof commandErrors)[number]

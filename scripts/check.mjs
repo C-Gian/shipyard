@@ -1,5 +1,5 @@
-// Every check of the project. Independent ones run together; the tests on the
-// real app come last because they need the build.
+// Every check of the project. Independent ones run together. The tests on the
+// real app need the build; only lint, which uses one core, may still be running.
 import { spawn } from 'node:child_process'
 
 function run(script) {
@@ -18,7 +18,8 @@ function run(script) {
   })
 }
 
-const first = await Promise.all(['typecheck', 'lint', 'test', 'secrets', 'build'].map(run))
-const passed = first.every(Boolean) && (await run('test:e2e'))
-if (!first.every(Boolean)) console.log('Skipped test:e2e: fix the errors above first.')
-process.exit(passed ? 0 : 1)
+const lint = run('lint')
+const first = (await Promise.all(['typecheck', 'test', 'secrets', 'build'].map(run))).every(Boolean)
+if (!first) console.log('Skipped test:e2e: fix the errors above first.')
+const app = first && (await run('test:e2e'))
+process.exit((await lint) && app ? 0 : 1)

@@ -6,6 +6,7 @@ import { newId, schemaVersion, type Project, type Server } from '../shared/model
 import { localDate } from '../shared/plainDate'
 import type { AppState, WindowState } from '../shared/state'
 import { DataError, paths } from './data/dataStore'
+import { OfflineError, TokenRejectedError } from './data/dataSync'
 import { NotInDemoError } from './demo/demoWorkspace'
 import type { Preferences } from './preferences'
 import { NoEncryptionError } from './secrets'
@@ -272,6 +273,8 @@ export class Shipyard {
 function errorCode(error: unknown): CommandError {
   if (error instanceof DataError) return error.code
   if (error instanceof NotInDemoError) return 'not-in-demo'
+  if (error instanceof OfflineError) return 'offline'
+  if (error instanceof TokenRejectedError) return 'token-rejected'
   if (error instanceof NoEncryptionError) return 'no-encryption'
   return 'unexpected'
 }

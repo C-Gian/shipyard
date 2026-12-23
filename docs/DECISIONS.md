@@ -26,6 +26,17 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **Demo mode makes no network calls,** except for "Check for updates", which works only on a click.
 - **One demo project is not in the design:** Beacon, a bot watched by Healthchecks.io.
 
+## Milestone 4: real data
+
+- **Two GitHub tokens: Review.** One can write, only to the data repository. The other only reads, for the list of repositories and their releases.
+- **Each file is compared by its fingerprint.** Only a file changed in two places is a conflict; both versions are shown and nothing is overwritten.
+- **The data repository is checked at every round.** If it becomes public, Shipyard stops sending and says so.
+- **Changes leave after a second and a half,** and the repository is read every two minutes. GitHub projects and releases are read every fifteen.
+- **Projects written before connecting** move into the first repository chosen. Changing repository later does not copy them.
+- **Repositories that exist on the first connection are not news.** Only later ones are announced.
+- **Removing a token keeps the copy on this PC.**
+- **The tests use a fake GitHub on this PC** (`--services=`). An installed Shipyard ignores that switch.
+
 ## Checks
 
 - **The secret scan skips `release/`,** like the other generated folders. It is made by `npm run dist`, is ignored by Git, and holds the libraries of other people with their authors' addresses. What is committed is still scanned, always.

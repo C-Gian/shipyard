@@ -7,5 +7,6 @@ export default defineConfig({
   workers: process.env['CI'] ? 2 : 4,
   forbidOnly: Boolean(process.env['CI']),
   timeout: 30_000,
-  reporter: 'list'
+  // On GitHub, failures also become notes that anyone can read.
+  reporter: process.env['CI'] ? [['list'], ['github']] : 'list'
 })
