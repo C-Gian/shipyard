@@ -1,0 +1,37 @@
+appId: io.github.c-gian.shipyard
+productName: Shipyard
+copyright: Copyright © 2026 C-Gian
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+electronLanguages: [en-US, it]
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: build/icon.png
+nsis:
+  # One click, for the current user only: no administrator rights needed.
+  oneClick: true
+  perMachine: false
+  artifactName: Shipyard-Setup-${version}.${ext}
+  deleteAppDataOnUninstall: false
+# Where installed apps look for updates. Nothing is uploaded from here:
+# the release workflow does it.
+publish:
+  provider: github
+  owner: C-Gian
+  repo: shipyard
+# Doors of the Electron program that Shipyard does not use.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false

@@ -1,0 +1,13 @@
+# Decisions
+
+Choices made while building Shipyard without asking the owner, as they requested for milestones 2 to 7. Each one is the simplest, safest and most reversible option found. **Review** marks those worth a second look.
+
+## Milestone 2: install and update
+
+- **The installer is one click, for the current user only.** No administrator rights, and updates install without asking anything.
+- **The release workflow repeats every check, then publishes with GitHub's automatic token.** The release becomes visible only when all files are there, so an installed app never finds half an update.
+- **Shipyard looks for updates only when asked.** Nothing is downloaded or installed without a click, and a downloaded update is not installed when closing the app.
+- **Unused Electron doors are closed in the installed app** (running as Node, `NODE_OPTIONS`, debugging switches, loading code from outside the package).
+- **App icon: Review.** The design has none. It is a hull with the open outline and the full dot of the other icons: `build/icon.svg`.
+- **Known advisories in the installer builder.** `npm audit` reports `tar` and `minimatch` inside `electron-builder`. They only handle this project's own files while building and are not in the installed app, whose dependencies have no known advisories. The suggested fix is an older version of the builder, so it was not applied.
+- **Development uses its own data folder** (`Shipyard Development`), so trying things never touches the installed app.

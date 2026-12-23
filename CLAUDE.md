@@ -2,6 +2,7 @@
 
 Windows 10/11 desktop dashboard for personal software projects. It reads and shows; it never commits to project repositories, manages tasks or accesses servers.
 
+- Progress and how to resume: `docs/PROGRESS.md`. Choices made on the owner's behalf: `docs/DECISIONS.md`.
 - Behaviour: `docs/SPEC.md`. Appearance: `referenceUI/DESIGN_RULES.md` and `referenceUI/prototype.html`.
 - Design wins on appearance, the spec wins on behaviour. If still unclear, ask.
 - The design is final and deliberately flat: no shadows, glow, glass or bordered cards. The known differences are listed at the end of the spec.
@@ -9,10 +10,10 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 ## Working with the owner
 
 - The owner is a junior developer. Explain important choices and manual steps in simple Italian.
-- One milestone at a time (see the spec). At the end: run every check, say what works, what is missing and how to try it, then wait for approval.
-- Ask before every push, tag or release.
+- Milestones 2 to 7: the owner asked for autonomous work. Commits and pushes on `main`, tags and `v0.x` releases are allowed; never force, never rewrite history, never publish 1.0.0.
+- Close each milestone with green checks, commit, push and green GitHub Actions, and update `docs/PROGRESS.md`.
 - Do not build features outside the spec. Propose them.
-- Screens missing from the design must be approved with invented data before they are connected to real data.
+- Screens missing from the design follow `DESIGN_RULES.md`; keep their screenshots, with demo data, in `docs/screenshots`.
 
 ## This repository is public
 
@@ -53,5 +54,6 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 | `npm test` | Vitest |
 | `npm run test:e2e` | Playwright |
 | `npm run build` | Production build |
+| `npm run dist` | Windows installer, in `release/` |
 | `npm run secrets` | gitleaks |
-| `npm run check` | All the checks above |
+| `npm run check` | All the checks above except `dist` |

@@ -1,11 +1,8 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, screen } from 'electron'
-import { channels } from '../shared/ipc'
-import { windowState } from './ipc'
-import { appUrl } from './urls'
 import { minWindowSize, openingBounds } from './windowBounds'
 
-export function createMainWindow(devServerUrl: string | undefined): BrowserWindow {
+export function createMainWindow(): BrowserWindow {
   const bounds = openingBounds(screen.getPrimaryDisplay().workArea)
   const window = new BrowserWindow({
     ...bounds,
@@ -32,14 +29,6 @@ export function createMainWindow(devServerUrl: string | undefined): BrowserWindo
     window.show()
   })
 
-  const sendState = (): void => {
-    window.webContents.send(channels.windowStateChanged, windowState(window))
-  }
-  window.on('maximize', sendState)
-  window.on('unmaximize', sendState)
-  window.on('enter-full-screen', sendState)
-  window.on('leave-full-screen', sendState)
-
   window.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat) return
     if (input.key === 'F11') {
@@ -50,6 +39,5 @@ export function createMainWindow(devServerUrl: string | undefined): BrowserWindo
     }
   })
 
-  void window.loadURL(devServerUrl ?? appUrl)
   return window
 }

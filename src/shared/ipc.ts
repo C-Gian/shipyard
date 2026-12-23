@@ -1,32 +1,20 @@
 // Names and types shared by main, preload and interface.
 // No runtime dependencies here: the sandboxed preload cannot load packages.
+import type { Command } from './commands'
+import type { AppState } from './state'
 
 export const channels = {
-  appInfo: 'app:info',
-  windowAction: 'window:action',
-  windowGetState: 'window:get-state',
-  windowStateChanged: 'window:state-changed'
+  getState: 'state:get',
+  stateChanged: 'state:changed',
+  command: 'command'
 } as const
 
-export const windowActions = ['minimize', 'toggle-maximize', 'close'] as const
-export type WindowAction = (typeof windowActions)[number]
+export type CommandResult = { ok: true } | { ok: false; error: string }
 
-export interface WindowState {
-  maximized: boolean
-  fullScreen: boolean
-}
-
-export interface AppInfo {
-  version: string
-}
-
-/** Everything the interface can ask the main process: exposed as `window.shipyard`. */
+/** Everything the interface can do with the main process: exposed as `window.shipyard`. */
 export interface ShipyardApi {
-  getAppInfo(): Promise<AppInfo>
-  window: {
-    act(action: WindowAction): Promise<void>
-    getState(): Promise<WindowState>
-    /** Returns the function that stops listening. */
-    onStateChange(listener: (state: WindowState) => void): () => void
-  }
+  getState(): Promise<AppState>
+  /** Returns the function that stops listening. */
+  onState(listener: (state: AppState) => void): () => void
+  run(command: Command): Promise<CommandResult>
 }

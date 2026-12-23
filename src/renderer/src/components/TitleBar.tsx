@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { WindowAction } from '../../../shared/ipc'
+import type { Command } from '../../../shared/commands'
+import { run, useAppState } from '@/lib/state'
 import { cn } from '@/lib/utils'
 
 const shapes = {
@@ -12,17 +12,8 @@ const shapes = {
 
 export function TitleBar() {
   const { t } = useTranslation()
-  const [enlarged, setEnlarged] = useState(false)
-
-  useEffect(() => {
-    const api = window.shipyard.window
-    void api.getState().then((state) => {
-      setEnlarged(state.maximized || state.fullScreen)
-    })
-    return api.onStateChange((state) => {
-      setEnlarged(state.maximized || state.fullScreen)
-    })
-  }, [])
+  const { maximized, fullScreen } = useAppState().window
+  const enlarged = maximized || fullScreen
 
   return (
     <header className="flex h-15 flex-none items-center whitespace-nowrap app-drag">
@@ -30,25 +21,25 @@ export function TitleBar() {
         {t('app.name')}
       </div>
       <div className="ml-auto flex self-stretch app-no-drag">
-        <WindowButton action="minimize" shape="minimize" label={t('window.minimize')} />
+        <WindowButton command="window/minimize" shape="minimize" label={t('window.minimize')} />
         <WindowButton
-          action="toggle-maximize"
+          command="window/toggle-maximize"
           shape={enlarged ? 'restore' : 'maximize'}
           label={t(enlarged ? 'window.restore' : 'window.maximize')}
         />
-        <WindowButton action="close" shape="close" label={t('window.close')} />
+        <WindowButton command="window/close" shape="close" label={t('window.close')} />
       </div>
     </header>
   )
 }
 
 interface WindowButtonProps {
-  action: WindowAction
+  command: Extract<Command['type'], `window/${string}`>
   shape: keyof typeof shapes
   label: string
 }
 
-function WindowButton({ action, shape, label }: WindowButtonProps) {
+function WindowButton({ command, shape, label }: WindowButtonProps) {
   return (
     <button
       type="button"
@@ -57,9 +48,9 @@ function WindowButton({ action, shape, label }: WindowButtonProps) {
       tabIndex={-1}
       className={cn(
         'grid h-11 w-11.5 place-items-center',
-        action === 'close' ? 'hover:bg-win-close' : 'hover:bg-row-selected'
+        shape === 'close' ? 'hover:bg-win-close' : 'hover:bg-row-selected'
       )}
-      onClick={() => void window.shipyard.window.act(action)}
+      onClick={() => void run({ type: command })}
     >
       <svg width="10" height="10" fill="none" stroke="currentColor" aria-hidden="true">
         <path d={shapes[shape]} />

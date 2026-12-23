@@ -3,13 +3,34 @@
     "name": "Shipyard",
     "version": "Versione {{version}}"
   },
-  "welcome": {
-    "title": "Ogni progetto, a colpo d’occhio."
-  },
   "window": {
     "close": "Chiudi",
     "maximize": "Ingrandisci",
     "minimize": "Riduci a icona",
     "restore": "Ripristina"
+  },
+  "common": {
+    "cancel": "Annulla",
+    "retry": "Riprova"
+  },
+  "updates": {
+    "title": "Aggiornamenti",
+    "idle": "Shipyard cerca aggiornamenti solo quando lo chiedi.",
+    "check": "Cerca aggiornamenti",
+    "checking": "Controllo…",
+    "current": "Hai la versione più recente.",
+    "checkedAt": "Controllo di oggi alle {{time}}.",
+    "available": "È disponibile la versione {{version}}.",
+    "availableDetail": "{{size}}. Puoi continuare a usare Shipyard durante il download.",
+    "download": "Scarica aggiornamento",
+    "downloading": "Download della versione {{version}}",
+    "progress": "{{percent}}% di {{size}}",
+    "ready": "La versione {{version}} è pronta.",
+    "readyDetail": "Il riavvio dura pochi secondi.",
+    "restart": "Riavvia per aggiornare",
+    "checkFailed": "Shipyard non è riuscito a cercare aggiornamenti.",
+    "checkFailedDetail": "Controlla la connessione, poi riprova.",
+    "downloadFailed": "Il download si è interrotto.",
+    "downloadFailedDetail": "Questa versione continua a funzionare. Controlla la connessione, poi riprova."
   }
 }

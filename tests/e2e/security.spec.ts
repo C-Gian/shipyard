@@ -22,7 +22,7 @@ test('the page has no access to Node or Electron', async ({ app, page }) => {
     ['require', 'process', 'module', 'Buffer', 'ipcRenderer', 'electron'].filter((name) => name in window)
   )
   expect(reachable).toEqual([])
-  expect(await page.evaluate(() => Object.keys(window.shipyard).sort())).toEqual(['getAppInfo', 'window'])
+  expect(await page.evaluate(() => Object.keys(window.shipyard).sort())).toEqual(['getState', 'onState', 'run'])
 
   const preferences = await app.evaluate(({ BrowserWindow }) => {
     const contents = BrowserWindow.getAllWindows()[0]?.webContents as unknown as {
@@ -83,7 +83,7 @@ test('links open in the browser, and only http and https', async ({ app, page })
 
 test('invalid messages and permissions are refused', async ({ page }) => {
   const refused = await page.evaluate(() =>
-    window.shipyard.window.act('explode' as 'close').then(
+    window.shipyard.run({ type: 'explode' } as never).then(
       () => 'accepted',
       (error: unknown) => String(error)
     )

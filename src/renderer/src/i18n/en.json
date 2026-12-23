@@ -3,13 +3,34 @@
     "name": "Shipyard",
     "version": "Version {{version}}"
   },
-  "welcome": {
-    "title": "Every project, at a glance."
-  },
   "window": {
     "close": "Close",
     "maximize": "Maximize",
     "minimize": "Minimize",
     "restore": "Restore"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "retry": "Try again"
+  },
+  "updates": {
+    "title": "Updates",
+    "idle": "Shipyard looks for updates only when you ask.",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "current": "You have the latest version.",
+    "checkedAt": "Checked today at {{time}}.",
+    "available": "Version {{version}} is available.",
+    "availableDetail": "{{size}}. You can keep using Shipyard while it downloads.",
+    "download": "Download update",
+    "downloading": "Downloading version {{version}}",
+    "progress": "{{percent}}% of {{size}}",
+    "ready": "Version {{version}} is ready.",
+    "readyDetail": "Restarting takes a few seconds.",
+    "restart": "Restart to update",
+    "checkFailed": "Shipyard couldn’t look for updates.",
+    "checkFailedDetail": "Check the connection, then try again.",
+    "downloadFailed": "The download stopped.",
+    "downloadFailedDetail": "This version keeps working. Check the connection, then try again."
   }
 }
