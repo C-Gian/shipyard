@@ -345,8 +345,15 @@ function Steps() {
   const horizon = (lastDay * 64) / 60
 
   const high = Math.max(start, 100) * 1.1
-  const low = Math.min(0, points.at(-1)?.after ?? 0) * 1.05
   const x = (day: number): number => (day / horizon) * width
+  /** In a narrow chart the last amount goes under its point, where there is more space. */
+  const crowded = (index: number): boolean => {
+    const day = points[index]?.day ?? 0
+    return day > horizon * 0.84 && x(day) - x(points[index - 1]?.day ?? 0) < 140
+  }
+  const lowest = Math.min(0, points.at(-1)?.after ?? 0)
+  // Then it needs some room above the dates.
+  const low = crowded(points.length - 1) ? lowest - (high - lowest) * 0.2 : lowest * 1.05
   const y = (cents: number): number => ((high - cents) / (high - low || 1)) * height
   const line = `M0 ${y(start)}${points.map(({ day, after }) => `H${x(day)}V${y(after)}`).join('')}H${width}`
   const first = points.findIndex(({ after }) => after < 0)
@@ -380,7 +387,6 @@ function Steps() {
           {points.map(({ date, day, after }, index) => {
             const bad = index === first
             const end = day > horizon * 0.84
-            const crowded = end && x(day) - x(points[index - 1]?.day ?? 0) < 140
             return (
               <div key={date} aria-hidden="true" className="whitespace-nowrap tabular-nums">
                 <span className="absolute" style={{ left: x(day), top: y(after) }}>
@@ -393,7 +399,7 @@ function Steps() {
                   <span className={cn(
                       'absolute text-[15px]/[20px]',
                       end ? 'right-2.5' : 'left-2.5',
-                      crowded ? 'top-1' : '-top-6.25',
+                      crowded(index) ? 'top-1' : '-top-6.25',
                       bad && 'text-slow'
                     )}>
                     {format.money(after)}

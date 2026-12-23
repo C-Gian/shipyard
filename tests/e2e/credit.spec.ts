@@ -130,3 +130,26 @@ test('wrong amounts are explained, and a server in use cannot be deleted', async
   await page.keyboard.press('Control+2')
   await expect(side(page).getByRole('button', { name: /^vps-alpha/ })).toBeVisible()
 })
+
+test.describe('the chart', () => {
+  test.use({ switches: ['--demo=down', '--now=2027-03-03T14:32:00'] })
+  test('no amount or date covers another one', async ({ page }) => {
+    await page.keyboard.press('Control+3')
+    for (const [width, height] of [[800, 560], [1000, 600], [1340, 810], [2560, 1440]] as const) {
+      await setSize(page, width, height)
+      await expect(page.getByRole('img', { name: /Balance after each renewal/ })).toBeVisible()
+      const covered = await page.evaluate(() => {
+        const texts = [...document.querySelectorAll('[aria-label^="Balance after each renewal"] span')].filter((e) => e.children.length === 0)
+        const boxes = texts.map((e) => ({ text: e.textContent, box: e.getBoundingClientRect() }))
+        return boxes.flatMap((a, i) =>
+          boxes.slice(i + 1).flatMap((b) =>
+            a.box.left < b.box.right && b.box.left < a.box.right && a.box.top + 3 < b.box.bottom && b.box.top + 3 < a.box.bottom
+              ? [`${a.text} and ${b.text}`]
+              : []
+          )
+        )
+      })
+      expect(covered, `${width}×${height}`).toEqual([])
+    }
+  })
+})
