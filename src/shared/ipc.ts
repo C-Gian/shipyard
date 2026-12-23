@@ -1,6 +1,6 @@
 // Names and types shared by main, preload and interface.
 // No runtime dependencies here: the sandboxed preload cannot load packages.
-import type { Command } from './commands'
+import type { Command, CommandError } from './commands'
 import type { AppState } from './state'
 
 export const channels = {
@@ -9,7 +9,9 @@ export const channels = {
   command: 'command'
 } as const
 
-export type CommandResult = { ok: true } | { ok: false; error: string }
+export type CommandResult =
+  | { ok: true; /** What was just saved. */ id?: string }
+  | { ok: false; error: CommandError }
 
 /** Everything the interface can do with the main process: exposed as `window.shipyard`. */
 export interface ShipyardApi {

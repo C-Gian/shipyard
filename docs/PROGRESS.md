@@ -5,8 +5,8 @@ To resume: read `CLAUDE.md`, `docs/SPEC.md`, `docs/DECISIONS.md` and this file, 
 | Milestone | State |
 |---|---|
 | 1. Safe base | Done |
-| 2. Install and update | In progress |
-| 3. Design, demo and projects | To do |
+| 2. Install and update | Done. The update from 0.1.0 to 0.1.1 was really tried, from the published installer |
+| 3. Design, demo and projects | In progress |
 | 4. Real data | To do |
 | 5. Health | To do |
 | 6. Servers, credit and warnings | To do |

@@ -1,10 +1,13 @@
 import { join } from 'node:path'
 import { app, Menu, protocol } from 'electron'
 import { serveAppFile } from './appProtocol'
+import { DemoWorkspace } from './demo/demoWorkspace'
 import { registerIpc } from './ipc'
 import { launchOptions } from './launchOptions'
 import { createMainWindow } from './mainWindow'
+import { Preferences } from './preferences'
 import { protectSession, protectWebContents } from './protections'
+import { RealWorkspace } from './realWorkspace'
 import { Shipyard } from './shipyard'
 import { githubUpdater } from './updates/githubUpdater'
 import { simulatedUpdater } from './updates/simulatedUpdater'
@@ -33,9 +36,16 @@ async function start(): Promise<void> {
   protocol.handle(appScheme, (request) => serveAppFile(interfaceFolder, request))
 
   const options = launchOptions()
-  const shipyard = new Shipyard(
-    app.isPackaged ? githubUpdater() : simulatedUpdater(options.simulatedUpdate)
-  )
+  const preferences = new Preferences(app.getPath('userData'))
+  if (options.demo) preferences.update({ demo: true })
+  const now = (): Date => new Date(Date.now() + options.clockOffsetMs)
+  const shipyard = new Shipyard({
+    updater: app.isPackaged ? githubUpdater() : simulatedUpdater(options.simulatedUpdate),
+    preferences,
+    clockOffsetMs: options.clockOffsetMs,
+    workspace: (demo, onChange) =>
+      demo ? new DemoWorkspace(options.demo ?? 'down', now, onChange) : new RealWorkspace(onChange)
+  })
   registerIpc(isOwn, shipyard)
 
   const window = createMainWindow()

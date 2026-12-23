@@ -11,3 +11,4 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **App icon: Review.** The design has none. It is a hull with the open outline and the full dot of the other icons: `build/icon.svg`.
 - **Known advisories in the installer builder.** `npm audit` reports `tar` and `minimatch` inside `electron-builder`. They only handle this project's own files while building and are not in the installed app, whose dependencies have no known advisories. The suggested fix is an older version of the builder, so it was not applied.
 - **Development uses its own data folder** (`Shipyard Development`), so trying things never touches the installed app.
+- **"Restart to update" says that it takes about half a minute.** The design says a few seconds; the real update took about fifteen, with nothing on screen.
