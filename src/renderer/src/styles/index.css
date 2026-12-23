@@ -121,14 +121,9 @@
   animation: draw-line 1s cubic-bezier(0.3, 0, 0.1, 1);
 }
 
-@utility select-arrow {
-  background-image: linear-gradient(45deg, transparent 50%, var(--color-dim) 50%),
-    linear-gradient(-45deg, transparent 50%, var(--color-dim) 50%);
-  background-position:
-    right 17px center,
-    right 12px center;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
+/* The credit warning takes 41 px: charts give them back, so pages still fit. */
+#root:has([data-credit-warning]) {
+  --taken: 41px;
 }
 
 /* Windows with little height: filters wait behind a button. */
@@ -148,5 +143,57 @@
   }
   to {
     clip-path: inset(-20px -20px -20px 0);
+  }
+}
+
+@layer components {
+  .notes {
+    & :is(h1, h2, h3, h4, h5, h6) {
+      margin-bottom: 6px;
+      font-size: 18px;
+      line-height: 24px;
+    }
+    & * + :is(h1, h2, h3, h4, h5, h6) {
+      margin-top: 14px;
+    }
+    & ol {
+      padding-left: 22px;
+      list-style: decimal;
+    }
+    & ul {
+      padding-left: 22px;
+      list-style: disc;
+    }
+    & li::marker {
+      color: var(--color-dim);
+    }
+    & strong {
+      font-weight: 600;
+    }
+    & code {
+      border-radius: 4px;
+      background: var(--color-code);
+      color: var(--color-ink);
+      font: 15px var(--font-sans);
+      padding: 2px 7px;
+    }
+    & pre {
+      overflow-x: auto;
+      margin: 6px 0;
+      border-radius: 4px;
+      background: var(--color-code);
+      padding: 8px 12px;
+    }
+    & pre code {
+      padding: 0;
+    }
+    & blockquote {
+      border-left: 1px solid var(--color-control);
+      padding-left: 14px;
+    }
+    & hr {
+      margin: 14px 0;
+      border-top: 1px solid var(--color-line);
+    }
   }
 }

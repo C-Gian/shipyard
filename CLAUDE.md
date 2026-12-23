@@ -53,6 +53,7 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 | `npm run lint` | ESLint |
 | `npm test` | Vitest |
 | `npm run test:e2e` | Playwright |
+| `npm run screenshots` | Pictures of the built app, in `docs/screenshots` |
 | `npm run build` | Production build |
 | `npm run dist` | Windows installer, in `release/` |
 | `npm run secrets` | gitleaks |

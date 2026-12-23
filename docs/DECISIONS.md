@@ -12,3 +12,16 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **Known advisories in the installer builder.** `npm audit` reports `tar` and `minimatch` inside `electron-builder`. They only handle this project's own files while building and are not in the installed app, whose dependencies have no known advisories. The suggested fix is an older version of the builder, so it was not applied.
 - **Development uses its own data folder** (`Shipyard Development`), so trying things never touches the installed app.
 - **"Restart to update" says that it takes about half a minute.** The design says a few seconds; the real update took about fifteen, with nothing on screen.
+
+## Milestone 3: design, demo and projects
+
+- **Counters and filters: Review.** The six status counters are buttons above the list; type and server are two drop-downs. In windows lower than 700 px they wait behind "Filters", otherwise the list would show only two or three projects.
+- **"Check now" is the update icon beside the summary.** The words did not fit on the same line.
+- **"Edit project" and "Edit server" are links in the details,** so the main buttons stay those of the design.
+- **Adding a project asks only what the design asks:** name, type, status and address. Everything else is in "Edit project".
+- **A project opened stays open** even if another one goes down. Shipyard opens on what is down only when it starts.
+- **Deleting asks in place,** because the design forbids dialogs.
+- **Links open in the browser without asking,** but only http and https addresses are accepted, twice: when saving and when opening.
+- **Notes do not load images.** They would contact other sites when a project is opened.
+- **Demo mode makes no network calls,** except for "Check for updates", which works only on a click.
+- **One demo project is not in the design:** Beacon, a bot watched by Healthchecks.io.

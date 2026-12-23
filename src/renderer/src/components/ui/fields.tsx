@@ -14,10 +14,26 @@ export function TextArea({ className, ...props }: ComponentProps<'textarea'>) {
 
 export function Select({ className, ...props }: ComponentProps<'select'>) {
   return (
-    <select
-      className={cn(box, 'select-arrow h-10.5 cursor-pointer appearance-none bg-bg pr-8 pl-3.25 text-ellipsis', className)}
-      {...props}
-    />
+    <span className="relative block min-w-0 flex-1">
+      <select
+        className={cn(box, 'block h-10.5 cursor-pointer appearance-none bg-bg pr-8 pl-3.25 text-ellipsis', className)}
+        {...props}
+      />
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-dim"
+      >
+        <path d="m2 4 4 4 4-4" />
+      </svg>
+    </span>
   )
 }
 

@@ -6,13 +6,17 @@ import type { AppState } from '../../../shared/state'
 let current: AppState | null = null
 const listeners = new Set<() => void>()
 
+let beforeDrawing: (state: AppState) => void = () => undefined
+
 function receive(state: AppState): void {
+  beforeDrawing(state)
   current = state
   for (const listener of listeners) listener()
 }
 
 /** Call once, before drawing the interface. */
-export async function connect(): Promise<void> {
+export async function connect(onState: (state: AppState) => void): Promise<void> {
+  beforeDrawing = onState
   window.shipyard.onState(receive)
   receive(await window.shipyard.getState())
 }

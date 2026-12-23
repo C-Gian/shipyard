@@ -12,7 +12,8 @@ interface Fixtures {
 
 /** Starts the built app with its own empty profile, so tests never touch the real one. */
 export const test = base.extend<Fixtures>({
-  switches: [[], { option: true }],
+  // The day of the design, so that dates and pictures never change.
+  switches: [['--demo=good', '--now=2027-03-03T14:32:00'], { option: true }],
   app: async ({ switches }, use) => {
     const profile = await mkdtemp(join(tmpdir(), 'shipyard-e2e-'))
     const app = await _electron.launch({ args: ['.', `--user-data-dir=${profile}`, ...switches] })
@@ -26,5 +27,11 @@ export const test = base.extend<Fixtures>({
     await use(page)
   }
 })
+
+/** Settings, on one of its sections. */
+export async function openSettings(page: Page, section: string): Promise<void> {
+  await page.keyboard.press('Control+4')
+  await page.getByRole('complementary').getByRole('button', { name: section }).click()
+}
 
 export { expect } from '@playwright/test'

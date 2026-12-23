@@ -71,7 +71,7 @@ export function BigNumber({ children, unit, tone = 'normal' }: BigNumberProps) {
   return (
     <strong
       className={cn(
-        'text-[80px]/[70px] font-light tracking-[-0.07em] whitespace-nowrap tabular-nums medium:text-[92px]/[82px] large:text-[112px]/[96px]',
+        'text-[80px]/[70px] font-light tracking-[-0.07em] whitespace-nowrap medium:text-[92px]/[82px] large:text-[112px]/[96px]',
         tones[tone]
       )}
     >
@@ -102,7 +102,7 @@ export function Facts({ items, className }: { items: readonly (readonly [string,
       {items.map(([name, value]) => (
         <div key={name} className="flex justify-between gap-4 py-1">
           <dt className="text-dim">{name}</dt>
-          <dd className="text-right wrap-anywhere tabular-nums">{value}</dd>
+          <dd className="text-right wrap-anywhere">{value}</dd>
         </div>
       ))}
     </dl>

@@ -1,5 +1,5 @@
 import type { ElectronApplication } from '@playwright/test'
-import { expect, test } from './launch'
+import { expect, openSettings, test } from './launch'
 
 const windowInfo = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow, screen }) => {
@@ -29,7 +29,8 @@ test('opens centred at the size in the specification', async ({ app, page }) => 
 })
 
 test('shows the version', async ({ page }) => {
-  await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible()
+  await openSettings(page, 'Updates')
+  await expect(page.getByText(/^Version \d+\.\d+\.\d+$/).first()).toBeVisible()
 })
 
 /** Playwright's own keyboard skips the main process, where F11 is handled. */

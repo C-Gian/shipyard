@@ -1,10 +1,15 @@
+import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { expect, test } from './launch'
 
+
 // Compares the app with the live prototype, both drawn by the same Electron.
 const prototype = resolve('referenceUI/prototype.html')
 const titleBarHeight = 60
+// One pixel is one pixel, whatever the scaling of this PC.
+test.use({ switches: ['--demo=good', '--now=2027-03-03T14:32:00', '--force-device-scale-factor=1'] })
+
 const sizes = [
   [800, 560],
   [1000, 600],
@@ -12,13 +17,13 @@ const sizes = [
   [2560, 1440]
 ] as const
 
-/** Lays the page out at an exact size, larger than the screen if needed. Pixels follow Windows scaling. */
+/** Lays the page out at an exact size, larger than the screen if needed. One pixel is one pixel. */
 async function setSize(page: Page, width: number, height: number): Promise<void> {
   const session = await page.context().newCDPSession(page)
   await session.send('Emulation.setDeviceMetricsOverride', {
     width,
     height,
-    deviceScaleFactor: 0,
+    deviceScaleFactor: 1,
     mobile: false
   })
 }
@@ -50,30 +55,71 @@ const differentPixels = (app: ElectronApplication, a: Buffer, b: Buffer) =>
     [a.toString('base64'), b.toString('base64')]
   )
 
+/** Where the page of a project is: below the title bar, right of the list, left of the third column. */
+function projectArea(width: number, height: number) {
+  const left = width >= 1800 ? 440 : width >= 1280 ? 392 : width >= 1000 ? 320 : 264
+  const right = width >= 1800 ? 440 : 0
+  return { x: left, y: titleBarHeight, width: width - left - right, height: height - titleBarHeight }
+}
+
 for (const [width, height] of sizes) {
-  test(`the title bar matches the prototype at ${width}×${height}`, async ({ app, page }, info) => {
-    const clip = { x: 0, y: 0, width, height: titleBarHeight }
+  test(`Home matches the prototype at ${width}×${height}`, async ({ app, page }, info) => {
     const reference = await openPrototype(app)
     await setSize(page, width, height)
     // The prototype has a 52 px strip of its own controls at the bottom.
     await setSize(reference, width, height + 52)
-    await reference.evaluate(`cur.size = '${width}x${height}'; go('first'); fit()`)
+    await reference.evaluate(`cur.size = '${width}x${height}'; S.scen = 'good'; scenario(); fit()`)
 
-    const actual = await page.screenshot({ clip })
-    const expected = await reference.screenshot({ clip })
-    await page.screenshot({ path: info.outputPath(`app-${width}.png`) })
-    expect(await differentPixels(app, actual, expected)).toBe(0)
+    // With a chart, incidents and notes; then one that is only an idea.
+    for (const name of ['Moonbot', 'Pico']) {
+      const place = await reference.evaluate((wanted) => {
+        // `P` is a global of the prototype's script, not a property of window.
+        const projects = (0, eval)('P') as { name: string }[]
+        return projects.findIndex((project) => project.name === wanted)
+      }, name)
+      await reference.evaluate(`pick(${place})`)
+      await page.getByRole('complementary').getByRole('button', { name: new RegExp(`^${name},`) }).click()
+      await page.mouse.move(0, height - 1)
+      await reference.mouse.move(0, height - 1)
+      // The only thing here that the design does not have.
+      await page.getByRole('button', { name: 'Edit project' }).evaluate((button) => {
+        button.style.display = 'none'
+      })
+
+      for (const [part, clip] of [
+        ['title bar', { x: 0, y: 0, width, height: titleBarHeight }],
+        ['project', projectArea(width, height)]
+      ] as const) {
+        const actual = await page.screenshot({ clip, animations: 'disabled' })
+        const expected = await reference.screenshot({ clip, animations: 'disabled' })
+        const count = await differentPixels(app, actual, expected)
+        if (count !== 0) {
+          await writeFile(info.outputPath(`${name} ${part}-app.png`), actual)
+          await writeFile(info.outputPath(`${name} ${part}-design.png`), expected)
+        }
+        expect.soft(count, `${name}, ${part}`).toBe(0)
+      }
+    }
   })
 }
 
-test('nothing overflows sideways at any size', async ({ page }) => {
-  for (const [width, height] of [...sizes, [979, 560], [980, 560], [1279, 700], [1800, 900]] as const) {
-    await setSize(page, width, height)
-    const overflow = await page.evaluate(() =>
-      [...document.querySelectorAll('body *')]
-        .filter((element) => element.getBoundingClientRect().right > innerWidth + 0.5)
-        .map((element) => element.tagName)
-    )
-    expect(overflow, `${width}×${height}`).toEqual([])
-  }
-})
+for (const language of ['English', 'Italiano']) {
+  test(`nothing overflows sideways or is cut, in ${language}`, async ({ page }) => {
+    await page.keyboard.press('Control+4')
+    await page.getByRole('button', { name: language }).click()
+    for (const [width, height] of [...sizes, [979, 560], [980, 560], [1279, 700], [1800, 900]] as const) {
+      await setSize(page, width, height)
+      for (const key of ['1', '2', '3', '4']) {
+        await page.keyboard.press(`Control+${key}`)
+        const problems = await page.evaluate(() => {
+          const visible = [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => e.checkVisibility())
+          const outside = visible.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5)
+          // Buttons whose words do not fit. Lists use dots on purpose.
+          const cut = visible.filter((e) => e.matches('button') && !e.querySelector('.truncate') && e.scrollWidth > e.clientWidth + 1)
+          return [...outside, ...cut].map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`)
+        })
+        expect(problems, `page ${key}, ${width}×${height}`).toEqual([])
+      }
+    }
+  })
+}
