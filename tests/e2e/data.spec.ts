@@ -177,7 +177,7 @@ test('demo mode contacts nobody, even with tokens saved', async ({ pc, services 
   await openSettings(page, 'General')
   await page.getByRole('switch', { name: 'Demo mode' }).click()
   await page.keyboard.press('Control+1')
-  await expect(page.getByRole('button', { name: /^Moonbot,/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Moonbot\b/ })).toBeVisible()
   services.requests = []
   await page.getByRole('button', { name: 'Check now' }).click()
   await addIdea(page, 'Only a demo')

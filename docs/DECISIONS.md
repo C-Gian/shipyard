@@ -46,6 +46,18 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **UptimeRobot is matched by address:** the monitor must have the same address as the project. It is read every half hour, at most one request every 7 seconds, because the free plan allows 10 a minute.
 - **Healthchecks.io accepts only a read-only key: Review.** Any other key would let Shipyard see the secret address of each check, so it is shown as refused. One key covers one Healthchecks.io project.
 
+## Milestone 6: servers, credit and warnings
+
+- **The warning is a line under the title bar,** on every page except Credit, which says the same thing in full.
+- **Renewals of today count as already paid.** A balance entered today is compared with the provider's of today.
+- **A server that hosts projects cannot be deleted:** move the projects first.
+- **Changing a cost or a date changes the estimate of the past too,** because nothing is saved about past renewals. The form says to compare it with the provider's balance.
+
+## Milestone 7: finishing
+
+- **Accessibility is checked by axe** on every page, in five situations, by the tests.
+- **Seven warnings of `npm audit` stay open: Review.** They are in the program that builds the installer, not in Shipyard, and have no compatible fix yet. `npm audit --omit=dev` finds nothing.
+
 ## Checks
 
 - **The secret scan skips `release/`,** like the other generated folders. It is made by `npm run dist`, is ignored by Git, and holds the libraries of other people with their authors' addresses. What is committed is still scanned, always.

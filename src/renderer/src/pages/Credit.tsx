@@ -289,7 +289,7 @@ function Renewals() {
   const number = 'pr-0 text-right whitespace-nowrap tabular-nums'
 
   return (
-    <Main wide>
+    <Main wide focusable>
       <PageTitle title={t('credit.next')} detail={t('credit.nextDetail')} />
       {renewals.length === 0 ? (
         <p className="mt-5 text-dim">{servers.length === 0 && t('credit.noServers')}</p>

@@ -11,7 +11,7 @@ async function addSite(page: Page, name: string, address: string): Promise<void>
   await page.keyboard.press('Enter')
   await expect(title(page)).toHaveText(name)
 }
-const row = (page: Page, name: string) => page.getByRole('complementary').getByRole('button', { name: new RegExp(`^${name},`) })
+const row = (page: Page, name: string) => page.getByRole('complementary').getByRole('button', { name: new RegExp(`^${name}\\b`) })
 async function checkNow(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'Check now' })
   await expect(button).toBeEnabled()

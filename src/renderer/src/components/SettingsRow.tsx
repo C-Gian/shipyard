@@ -15,7 +15,7 @@ export function SettingsRow({ title, detail, children }: SettingsRowProps) {
   return (
     <div className="flex min-h-19 flex-wrap items-center gap-x-5 gap-y-2 border-t border-line py-3">
       <div className="min-w-55 flex-1">
-        <h3 className="text-[17px]">{title}</h3>
+        <h2 className="text-[17px]">{title}</h2>
         {detail !== undefined && <div className="text-dim">{detail}</div>}
       </div>
       {children}

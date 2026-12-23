@@ -17,6 +17,8 @@ export default defineConfig({
     build: {
       // Nothing inlined, so the content security policy never needs `data:`.
       assetsInlineLimit: 0,
+      // electron-vite leaves it off; a smaller file opens sooner.
+      minify: true,
       modulePreload: false
     }
   }

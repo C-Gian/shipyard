@@ -18,13 +18,16 @@ interface MainProps {
   children: ReactNode
   /** Credit and Servers use more of a big screen. */
   wide?: boolean
+  /** For pages with nothing to press inside: the arrows can then scroll them. */
+  focusable?: boolean
 }
 
-export function Main({ children, wide = false }: MainProps) {
+export function Main({ children, wide = false, focusable = false }: MainProps) {
   return (
     <main
+      tabIndex={focusable ? 0 : undefined}
       className={cn(
-        'enter scroll-y flex min-w-0 flex-1 flex-col px-6 pt-3.5 pb-6 medium:px-8 medium:pt-5 large:pr-12 large:pl-13 wide:px-16',
+        'enter scroll-y flex -outline-offset-2 min-w-0 flex-1 flex-col px-6 pt-3.5 pb-6 medium:px-8 medium:pt-5 large:pr-12 large:pl-13 wide:px-16',
         wide && 'wide:*:w-full wide:*:max-w-450'
       )}
     >

@@ -2,7 +2,21 @@
 
 A Windows 10 and 11 desktop dashboard that shows personal software projects at a glance: what they are, how far along they are, whether the online ones are alive, where they run and what they cost.
 
-It is under construction: for now there is only the window, its protections and the updates. See [the specification](docs/SPEC.md).
+![Home: a project that is down, with its response time](docs/screenshots/home.png)
+
+<sub>Every name, number and address in the pictures is invented.</sub>
+
+- **Projects** by status, with type and health readable at a glance, search, filters and Markdown notes. From your GitHub repositories, or just the name of an idea.
+- **Health** of what is online: response time every minute while Shipyard is open, [Healthchecks.io](https://healthchecks.io) for bots, and optionally [UptimeRobot](https://uptimerobot.com) for the 30-day history.
+- **Servers and credit:** what runs where, the next renewals, and a warning before the prepaid credit is not enough.
+- **Two PCs:** your data lives in a private GitHub repository of yours. It works offline, and nothing is overwritten silently.
+- English and Italian. No account, no telemetry.
+
+It reads and shows: it never commits to your projects, and never enters your servers. The details are in [the specification](docs/SPEC.md).
+
+## Try it
+
+Install it and choose **Try demo mode** on the first screen: invented projects, no token and no network.
 
 ## Installation
 
@@ -19,6 +33,25 @@ Install Shipyard only from this repository's Releases page. The installer is bui
 ### Updates
 
 Settings > Updates > **Check for updates**. Shipyard downloads the new version from this repository's Releases and installs it when you choose **Restart to update**. Your data stays where it is.
+
+## Connect your data
+
+All of this can wait: demo mode and projects written by hand work without it.
+
+1. **Create a private repository** on GitHub for the data, for example `shipyard-data`. It can be empty. Shipyard refuses a public one.
+2. **Create the data token.** GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token. Under *Repository access* choose *Only select repositories* and that repository. Under *Permissions* add **Contents: Read and write**. *Metadata: Read-only* is added by itself.
+3. **Create the reading token** in the same way, with *All repositories* and **Contents: Read-only**.
+4. In Shipyard, paste them on the first screen, or later in **Settings > Connections**.
+5. Optional: in Healthchecks.io, *Project settings > API access*, create the **read-only** key. In UptimeRobot, *Integrations & API*, create the **read-only** key.
+
+Tokens are encrypted with your Windows account, stay on that PC and are never shown again. On a second PC, create new ones.
+
+### Where things are
+
+| What | Where |
+|---|---|
+| Projects, servers, credit | Your private repository, one JSON file each |
+| Copy for working offline, history, encrypted tokens | `%APPDATA%\shipyard` on each PC |
 
 ## Development
 

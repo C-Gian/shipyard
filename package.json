@@ -1,7 +1,7 @@
 {
   "name": "shipyard",
   "productName": "Shipyard",
-  "version": "0.1.1",
+  "version": "0.9.0",
   "private": true,
   "description": "A Windows dashboard that shows personal software projects at a glance.",
   "author": "C-Gian",
@@ -28,6 +28,7 @@
     "dist": "npm run build && electron-builder --win --publish never"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",

@@ -73,7 +73,7 @@ for (const [width, height] of sizes) {
         return projects.findIndex((project) => project.name === wanted)
       }, name)
       await reference.evaluate(`pick(${place})`)
-      await page.getByRole('complementary').getByRole('button', { name: new RegExp(`^${name},`) }).click()
+      await page.getByRole('complementary').getByRole('button', { name: new RegExp(`^${name}\\b`) }).click()
       await page.mouse.move(0, height - 1)
       await reference.mouse.move(0, height - 1)
       // The only thing here that the design does not have.

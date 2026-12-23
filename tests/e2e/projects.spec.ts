@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, setSize, test } from './launch'
 
 const list = (page: Page) => page.getByRole('complementary').first()
-const row = (page: Page, name: string) => list(page).getByRole('button', { name: new RegExp(`^${name},`) })
+const row = (page: Page, name: string) => list(page).getByRole('button', { name: new RegExp(`^${name}\\b`) })
 const names = (page: Page) =>
   list(page)
     .locator('[data-project]')
@@ -10,7 +10,7 @@ const names = (page: Page) =>
 const title = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 })
 
 test('the list says type, status and health of every project', async ({ page }) => {
-  await expect(row(page, 'Nimbus')).toHaveAccessibleName('Nimbus, Website, Production, Online')
+  await expect(row(page, 'Nimbus')).toHaveAccessibleName('Nimbus 142 ms, Website, Production, Online')
   await expect(row(page, 'Nimbus')).toContainText('142 ms')
   await expect(row(page, 'Halyard')).toHaveAccessibleName('Halyard, Desktop app, Planned, Not monitored')
   await expect(list(page).getByRole('heading', { name: 'Production 7' })).toBeVisible()
@@ -118,7 +118,7 @@ test('every field of a project can be edited, and wrong ones are explained', asy
   await expect(title(page)).toHaveText('Orbit two')
   await expect(page.getByText('A small moon.')).toBeVisible()
   await expect(page.getByText('0.2.0')).toBeVisible()
-  await expect(row(page, 'Orbit two')).toHaveAccessibleName('Orbit two, Mobile app, Testing, Unknown')
+  await expect(row(page, 'Orbit two')).toHaveAccessibleName('Orbit two Unknown, Mobile app, Testing')
 })
 
 test('deleting asks first', async ({ page }) => {
@@ -140,7 +140,7 @@ test('Italian is applied at once', async ({ page }) => {
   await page.keyboard.press('Control+1')
   await page.keyboard.press('/')
   await page.keyboard.type('sito web')
-  await expect(row(page, 'Nimbus')).toHaveAccessibleName('Nimbus, Sito web, In produzione, Online')
+  await expect(row(page, 'Nimbus')).toHaveAccessibleName('Nimbus 142 ms, Sito web, In produzione, Online')
 })
 
 test.describe('with one project down', () => {

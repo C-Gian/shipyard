@@ -35,7 +35,7 @@ test.describe('with one project down', () => {
 test.describe('when all is well', () => {
   test.use({ switches: demo('good') })
   test('a bot without an address, and settings', async ({ page }) => {
-    await page.getByRole('button', { name: /^Beacon,/ }).click()
+    await page.getByRole('button', { name: /^Beacon\b/ }).click()
     await picture(page, 'project-signal')
     await openSettings(page, 'General')
     await picture(page, 'settings-general')

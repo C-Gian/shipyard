@@ -33,17 +33,25 @@ interface ProjectRowProps {
 
 export function ProjectRow({ project, selected = false, onSelect }: ProjectRowProps) {
   const { t } = useTranslation()
-  const value = useHealthValue()
+  const value = useHealthValue()(project)
   const { checks } = useAppState()
   const { health, name, type, status } = project
   const down = health.kind === 'down'
   const waiting = checks.running && checks.lastAt === null
+  const healthName = t(`health.${health.kind}`)
+  // Read aloud: first what is written, then what the icon, the group and the mark say.
+  const spoken = [
+    value === '' ? name : `${name} ${value}`,
+    t(`type.${type}`),
+    t(`status.${status}`),
+    ...(value === healthName ? [] : [healthName])
+  ].join(', ')
 
   return (
     <button
       type="button"
       title={name}
-      aria-label={`${name}, ${t(`type.${type}`)}, ${t(`status.${status}`)}, ${t(`health.${health.kind}`)}`}
+      aria-label={spoken}
       aria-current={selected || undefined}
       data-project={project.id}
       className="group grid h-8.75 w-full grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-md px-3 text-left hover:bg-row-hover aria-[current]:bg-row-selected medium:gap-x-3.25"
@@ -52,14 +60,14 @@ export function ProjectRow({ project, selected = false, onSelect }: ProjectRowPr
       }}
     >
       <Icon name={type} className={down ? 'text-down' : 'group-aria-[current]:text-ink'} />
-      <span className={cn('truncate text-[17px]', down && 'text-down')}>{name}</span>
+      <span className={cn('truncate text-[17px]', down && 'text-down')}>{name}</span>{' '}
       <span
         className={cn(
           'flex items-center gap-2.5 text-[15px] whitespace-nowrap tabular-nums',
           down ? 'text-down' : 'text-dim group-aria-[current]:text-ink'
         )}
       >
-        {value(project)}
+        {value}
         {!waiting && <HealthMark kind={health.kind} />}
       </span>
     </button>
