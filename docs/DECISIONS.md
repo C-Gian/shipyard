@@ -56,6 +56,7 @@ Choices made while building Shipyard without asking the owner, as they requested
 ## Milestone 7: finishing
 
 - **Accessibility is checked by axe** on every page, in five situations, by the tests.
+- **Trying the demo ends the first-run guide.** Afterwards the tokens are connected in Settings > Connections.
 - **Seven warnings of `npm audit` stay open: Review.** They are in the program that builds the installer, not in Shipyard, and have no compatible fix yet. `npm audit --omit=dev` finds nothing.
 
 ## Checks

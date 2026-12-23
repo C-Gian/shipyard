@@ -51,7 +51,7 @@ Tokens are encrypted with your Windows account, stay on that PC and are never sh
 | What | Where |
 |---|---|
 | Projects, servers, credit | Your private repository, one JSON file each |
-| Copy for working offline, history, encrypted tokens | `%APPDATA%\shipyard` on each PC |
+| Copy for working offline, history, encrypted tokens | `%APPDATA%\Shipyard` on each PC |
 
 ## Development
 
