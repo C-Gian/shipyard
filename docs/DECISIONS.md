@@ -25,3 +25,7 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **Notes do not load images.** They would contact other sites when a project is opened.
 - **Demo mode makes no network calls,** except for "Check for updates", which works only on a click.
 - **One demo project is not in the design:** Beacon, a bot watched by Healthchecks.io.
+
+## Checks
+
+- **The secret scan skips `release/`,** like the other generated folders. It is made by `npm run dist`, is ignored by Git, and holds the libraries of other people with their authors' addresses. What is committed is still scanned, always.

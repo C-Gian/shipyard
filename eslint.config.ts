@@ -10,7 +10,7 @@ const noReference = {
 }
 
 export default defineConfig(
-  globalIgnores(['*.config.ts.*.mjs', 'out', 'node_modules', '.tools', 'referenceUI', 'test-results', 'playwright-report']),
+  globalIgnores(['*.config.ts.*.mjs', 'out', 'release', 'node_modules', '.tools', 'referenceUI', 'test-results', 'playwright-report']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

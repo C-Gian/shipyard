@@ -30,4 +30,4 @@ regexes = ['''(?i)@(?:[a-z0-9-]+\.)*example\.(?:com|org|net)$''', '''(?i)@users\
 
 [[allowlists]]
 description = "Downloaded or generated, never committed"
-paths = ['''(?:^|[\\/])(?:node_modules|\.tools|\.git|out|test-results|playwright-report)[\\/]''']
+paths = ['''(?:^|[\\/])(?:node_modules|\.tools|\.git|out|release|test-results|playwright-report)[\\/]''']
