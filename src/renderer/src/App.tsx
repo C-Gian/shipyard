@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CreditWarning } from '@/components/CreditWarning'
+import { Warnings } from '@/components/Warnings'
 import { focusSearch } from '@/components/Search'
 import { TitleBar } from '@/components/TitleBar'
-import { pressEscape, useMedia } from '@/lib/hooks'
-import { NavigationContext, useNavigation, type Navigation, type Route } from '@/lib/navigation'
+import { pressEscape } from '@/lib/hooks'
+import { NavigationContext, useNavigation, type Navigation, type ProjectTab, type Route } from '@/lib/navigation'
 import { firstToShow } from '@/lib/projects'
 import { useSearched } from '@/lib/searched'
 import { run, useAppState } from '@/lib/state'
@@ -23,15 +23,15 @@ export function App() {
   const { mode } = useAppState()
   const [route, setRoute] = useState<Route>({ page: 'home' })
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [tab, setTab] = useState<ProjectTab>('overview')
   const [query, setQuery] = useState('')
-  // On a wide screen the warning has room in the bar.
-  const roomy = useMedia('(min-width: 1701px)')
 
   // The demo and the real projects are two different lists: start again.
   const [shownMode, setShownMode] = useState(mode)
   if (shownMode !== mode) {
     setShownMode(mode)
     setSelectedId(null)
+    setTab('overview')
     setQuery('')
     setRoute((current) => (current.page === 'edit' ? { page: 'home' } : current))
   }
@@ -40,11 +40,13 @@ export function App() {
     () => ({
       route,
       go: setRoute,
-      open: (projectId) => {
+      open: (projectId, tab) => {
         setSelectedId(projectId)
+        if (tab) setTab(tab)
         setRoute({ page: 'home' })
         void run({ type: 'preferences/last-project', id: projectId })
       },
+      tab,
       selectedId,
       query,
       setQuery: (text) => {
@@ -53,7 +55,7 @@ export function App() {
         if (text !== '') setRoute({ page: 'home' })
       }
     }),
-    [route, selectedId, query]
+    [route, tab, selectedId, query]
   )
 
   return (
@@ -66,7 +68,7 @@ export function App() {
           </div>
         ) : (
           <>
-            {!roomy && <CreditWarning className="below" />}
+            <Warnings place="below" />
             <Page setSelectedId={setSelectedId} />
           </>
         )}

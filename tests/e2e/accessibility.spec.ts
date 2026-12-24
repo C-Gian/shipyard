@@ -30,6 +30,15 @@ for (const scenario of ['down', 'slow', 'offline', 'loading', 'empty']) {
       found['add project'] = await problems(page)
       if (scenario !== 'empty') {
         await page.keyboard.press('Control+1')
+        for (const project of ['Moonbot', 'Beacon']) {
+          await page.locator('[data-project]').filter({ hasText: project }).click()
+          await page.getByRole('button', { name: 'Machine', exact: true }).last().click()
+          found[`machine of ${project}`] = await problems(page)
+        }
+        await page.getByRole('textbox', { name: 'Address' }).fill('vps.example.com')
+        await page.keyboard.press('Enter')
+        await page.getByRole('button', { name: 'Copy the command' }).waitFor()
+        found['install command'] = await problems(page)
         await page.getByRole('button', { name: 'Edit project' }).click()
         found['edit project'] = await problems(page)
       }

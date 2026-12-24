@@ -9,11 +9,15 @@ export type Route =
   | { page: 'credit' }
   | { page: 'settings'; section: SettingsSection }
 
+/** What is on screen about a project. It stays when another one is chosen. */
+export type ProjectTab = 'overview' | 'machine'
+
 export interface Navigation {
   route: Route
   go: (route: Route) => void
   /** Opens a project in Home. */
-  open: (projectId: string) => void
+  open: (projectId: string, tab?: ProjectTab) => void
+  tab: ProjectTab
   selectedId: string | null
   query: string
   setQuery: (query: string) => void

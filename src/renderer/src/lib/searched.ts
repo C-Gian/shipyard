@@ -10,12 +10,13 @@ export function useSearched(): ProjectView[] {
   const { projects } = useAppState()
   const { query } = useNavigation()
   const english = i18n.getFixedT('en')
-  return matching(projects, query, ({ name, type, status, costs }) => [
+  return matching(projects, query, ({ name, type, status, costs, machine }) => [
     name,
     t(`type.${type}`),
     english(`type.${type}`),
     t(`status.${status}`),
     english(`status.${status}`),
-    ...costs.map((cost) => cost.name)
+    ...costs.map((cost) => cost.name),
+    machine ?? ''
   ])
 }

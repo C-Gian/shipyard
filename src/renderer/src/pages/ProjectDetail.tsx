@@ -1,19 +1,42 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProjectView } from '../../../shared/state'
 import { Costs } from '@/components/Costs'
 import { History } from '@/components/History'
 import { Main, Say, Top } from '@/components/layout'
+import { MachineTab } from '@/components/MachineTab'
 import { Notes } from '@/components/Notes'
 import { ProjectLine } from '@/components/ProjectLine'
 import { Button } from '@/components/ui/button'
 import { LinkButton } from '@/components/ui/link-button'
-import { useNavigation } from '@/lib/navigation'
+import { useMachine } from '@/lib/machine'
+import { useNavigation, type ProjectTab } from '@/lib/navigation'
 import { run } from '@/lib/state'
 import { useVerdict } from '@/lib/verdict'
 
+const tabs: ProjectTab[] = ['overview', 'machine']
+
+/** The machine of the project on screen is read more often, unless the window is out of sight. */
+function useWatchedMachine(machine: string | null): void {
+  useEffect(() => {
+    if (machine === null) return
+    const tell = (): void => {
+      void run({ type: 'machine/watch', machine: document.hidden ? null : machine })
+    }
+    tell()
+    document.addEventListener('visibilitychange', tell)
+    return () => {
+      document.removeEventListener('visibilitychange', tell)
+      void run({ type: 'machine/watch', machine: null })
+    }
+  }, [machine])
+}
+
 export function ProjectDetail({ project }: { project: ProjectView }) {
   const { t } = useTranslation()
-  const { go } = useNavigation()
+  const { go, tab, open: openProject } = useNavigation()
+  const machine = useMachine(project)
+  useWatchedMachine(project.machine)
   const verdict = useVerdict(project)
   const { type, status, history, healthCheck, links, repository } = project
   const site = links.site ?? (healthCheck.kind === 'http' && !links.log ? healthCheck.url : null)
@@ -44,6 +67,31 @@ export function ProjectDetail({ project }: { project: ProjectView }) {
     </div>
   )
 
+  const overview = (
+    <>
+      <Say verdict={verdict.text} tone={verdict.tone}>
+        {verdict.why}
+      </Say>
+      <ProjectLine project={project} />
+      <div className="lower">
+        {history ? (
+          <>
+            <History history={history} />
+            <div className="third">
+              {words}
+              {costs}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="double">{words}</div>
+            <div className="third">{costs}</div>
+          </>
+        )}
+      </div>
+    </>
+  )
+
   return (
     <Main focusable>
       <Top
@@ -52,6 +100,24 @@ export function ProjectDetail({ project }: { project: ProjectView }) {
           type: t(`type.${type}`),
           status: t(`status.${status}`).toLowerCase()
         })}
+        tabs={
+          machine && (
+            <div role="group" aria-label={t('machine.views')} className="tabs">
+              {tabs.map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  aria-pressed={each === tab}
+                  onClick={() => {
+                    openProject(project.id, each)
+                  }}
+                >
+                  {t(`machine.tab.${each}`)}
+                </button>
+              ))}
+            </div>
+          )
+        }
         actions={
           <>
             {site !== null && (
@@ -84,26 +150,7 @@ export function ProjectDetail({ project }: { project: ProjectView }) {
           </>
         }
       />
-      <Say verdict={verdict.text} tone={verdict.tone}>
-        {verdict.why}
-      </Say>
-      <ProjectLine project={project} />
-      <div className="lower">
-        {history ? (
-          <>
-            <History history={history} />
-            <div className="third">
-              {words}
-              {costs}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="double">{words}</div>
-            <div className="third">{costs}</div>
-          </>
-        )}
-      </div>
+      {machine && tab === 'machine' ? <MachineTab machine={machine} /> : overview}
     </Main>
   )
 }

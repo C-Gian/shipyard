@@ -1,7 +1,9 @@
 import { isMonitored, type Project } from '../../shared/model'
 import { noHealth, noToken, type ConnectionsView, type HealthView, type HistoryView, type ReleaseView, type SignalView, type SyncView } from '../../shared/state'
 import { DataStore, paths, serialize } from '../data/dataStore'
+import { MachineMonitor } from '../machines/machineMonitor'
 import type { Workspace } from '../workspace'
+import { demoMachines } from './demoMachines'
 import { demoData, type DemoData, type DemoScenario } from './demoData'
 
 const checkEveryMs = 60_000
@@ -12,6 +14,7 @@ export class NotInDemoError extends Error {}
 /** Invented projects, kept in memory: no token, no network, nothing saved. */
 export class DemoWorkspace implements Workspace {
   readonly store: DataStore
+  readonly machines: MachineMonitor
   readonly #data: DemoData
   #lastCheck: Date
   #timer: NodeJS.Timeout | null = null
@@ -35,6 +38,13 @@ export class DemoWorkspace implements Workspace {
       ].map(([path, entry]) => [path, entry]),
       onChange
     )
+    this.machines = new MachineMonitor({
+      ...demoMachines(scenario, now),
+      names: () => this.store.read().projects.flatMap(({ machine }) => machine ?? []),
+      isOnline: () => scenario !== 'offline',
+      now,
+      onChange
+    })
   }
 
   health(project: Project): HealthView {
@@ -82,11 +92,13 @@ export class DemoWorkspace implements Workspace {
   }
 
   start(): void {
+    this.machines.start()
     if (this.scenario === 'offline' || this.scenario === 'loading') return
     this.#timer = setInterval(() => void this.runChecks(), checkEveryMs)
   }
 
   stop(): void {
+    this.machines.stop()
     if (this.#timer) clearInterval(this.#timer)
     this.#timer = null
   }

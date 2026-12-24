@@ -51,6 +51,45 @@ test.describe('when all is well', () => {
   })
 })
 
+const machineOf = async (page: Page, project: string): Promise<void> => {
+  await page.getByRole('complementary').getByRole('button', { name: new RegExp(`^${project}\\b`) }).click()
+  await page.getByRole('group', { name: 'Views of the project' }).getByRole('button', { name: 'Machine' }).click()
+}
+
+test.describe('with memory almost full', () => {
+  test.use({ switches: demo('down') })
+  test('the machine', async ({ page }) => {
+    await machineOf(page, 'Moonbot')
+    await picture(page, 'machine')
+    await picture(page, 'machine-800', 800, 560)
+    await picture(page, 'machine-2560', 2560, 1440)
+  })
+})
+
+test.describe('with a machine to connect', () => {
+  test.use({ switches: demo('good') })
+  test('address, command, fingerprint', async ({ page }) => {
+    await machineOf(page, 'Beacon')
+    await picture(page, 'machine-connect')
+    await page.getByRole('textbox', { name: 'Address' }).fill('vps-gamma.example.com')
+    await page.keyboard.press('Enter')
+    const next = page.getByRole('button', { name: 'I ran it: show me its key' })
+    await next.waitFor()
+    await picture(page, 'machine-install')
+    await next.click()
+    await page.getByRole('button', { name: 'It’s the same: connect' }).waitFor()
+    await picture(page, 'machine-fingerprint')
+  })
+})
+
+test.describe('with a machine that does not answer', () => {
+  test.use({ switches: demo('slow') })
+  test('its last readings', async ({ page }) => {
+    await machineOf(page, 'Tidepool')
+    await picture(page, 'machine-unavailable')
+  })
+})
+
 test.describe('with nothing yet', () => {
   test.use({ switches: demo('empty') })
   test('credit without costs', async ({ page }) => {

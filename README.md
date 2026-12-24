@@ -9,12 +9,13 @@ A Windows 10 and 11 desktop dashboard that shows personal software projects at a
 - **Projects** by status, with type and health readable at a glance, search and Markdown notes. A name is enough to start; the GitHub repository is an optional link.
 - **Health** of what is online: response time every minute while Shipyard is open, [Healthchecks.io](https://healthchecks.io) for bots, and optionally [UptimeRobot](https://uptimerobot.com) for the 30-day history.
 - **Costs and credit:** what each project costs, the next renewals, and a warning before the prepaid credit is not enough.
+- **Machines:** memory, disk, processor and load of the Linux VPS under a project, with a warning before they run out. Read only, and optional.
 - **Two PCs:** your data lives in a private GitHub repository of yours. It works offline, and nothing is overwritten silently.
 - English and Italian. No account, no telemetry.
 
 ![Credit: the balance after each renewal, and the first one it does not cover](docs/screenshots/credit.png)
 
-It reads and shows: it never commits to your projects, and never enters your servers. The details are in [the specification](docs/SPEC.md).
+It reads and shows: it never commits to your projects, and enters a server only to read how it is doing, if you want it to. The details are in [the specification](docs/SPEC.md).
 
 ## Try it
 
@@ -50,12 +51,25 @@ All of this can wait: demo mode and projects written by hand work without it.
 
 Tokens are encrypted with your Windows account, stay on that PC and are never shown again. On a second PC, create new ones.
 
+### Watch a machine
+
+For projects on a Linux VPS. Made for Ubuntu 24.04.
+
+1. In **Edit project > Machine** choose *A new one* and give it a name. Other projects on the same VPS then choose that name.
+2. In the **Machine** view write its address. It stays encrypted on that PC.
+3. Copy the command, open the VPS as you always do and paste it. Shipyard explains every part, and never runs it for you.
+4. Compare the fingerprint that Shipyard shows with the ones the command printed, and connect.
+
+The command creates a user without password or sudo, and a key that can only start one script that reads. It cannot open a terminal, run other commands, copy files or open tunnels: [these tests](tests/linux/machine.test.ts) try it on a real Ubuntu at every change. **Undo everything**, in the same view, shows the command that takes it all away.
+
+Each PC has its own key: on the second one, repeat steps 2 to 4.
+
 ### Where things are
 
 | What | Where |
 |---|---|
 | Projects, costs, credit | Your private repository, one JSON file each |
-| Copy for working offline, history, encrypted tokens | `%APPDATA%\Shipyard` on each PC |
+| Copy for working offline, history, encrypted tokens, encrypted address and key of the machines | `%APPDATA%\Shipyard` on each PC |
 
 ## Development
 

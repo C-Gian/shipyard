@@ -23,6 +23,7 @@ interface Invented {
   status: ProjectStatus
   /** On the machine that was slow for a day. */
   shared?: true
+  machine?: string
   ms?: number
   version?: string
   /** Days since the last release. */
@@ -39,6 +40,7 @@ const invented: Invented[] = [
     name: 'Moonbot',
     type: 'bot',
     status: 'production',
+    machine: 'vps-beta',
     costs: [['VPS', 599, 5]],
     ms: 190,
     version: '0.9.12',
@@ -61,9 +63,9 @@ const invented: Invented[] = [
   { name: 'Papertrail', type: 'mobile-app', status: 'production', shared: true, costs: [['Domain', 1190, 60, 'yearly']], ms: 231, version: '1.8.4', released: 29 },
   { name: 'Fathom', type: 'other', status: 'production', shared: true, costs: [['Database', 400, 25, undefined, 'separately']], ms: 88, version: '1.1.3', released: 53 },
   { name: 'Kelp', type: 'background-app', status: 'production', version: '2.1.0', released: 20 },
-  { name: 'Tidepool', type: 'website', status: 'testing', ms: 208, version: '0.4.0', released: 2 },
+  { name: 'Tidepool', type: 'website', status: 'testing', machine: 'vps-beta', ms: 208, version: '0.4.0', released: 2 },
   { name: 'Marrow Reading Tracker', type: 'mobile-app', status: 'testing', shared: true, ms: 176, version: '0.7.1', released: 7 },
-  { name: 'Quayside', type: 'website', status: 'production', ms: 164, version: '2.0.5', released: 48 },
+  { name: 'Quayside', type: 'website', status: 'production', machine: 'vps-beta', ms: 164, version: '2.0.5', released: 48 },
   { name: 'Lanternfish Weather Station Companion', type: 'desktop-app', status: 'in-progress' },
   { name: 'Orbit', type: 'mobile-app', status: 'in-progress' },
   { name: 'Halyard', type: 'desktop-app', status: 'planned' },
@@ -71,7 +73,7 @@ const invented: Invented[] = [
   { name: 'Driftwood', type: 'website', status: 'paused', version: '0.3.0', released: 57 },
   { name: 'Sandbar', type: 'website', status: 'archived', version: '1.4.2', released: 59 },
   // Not in the design: a bot without a web address, watched by Healthchecks.io.
-  { name: 'Beacon', type: 'bot', status: 'production', version: '1.0.2', released: 90, description: 'Sends a signal every five minutes. It has no web address.' }
+  { name: 'Beacon', type: 'bot', status: 'production', machine: 'vps-gamma', version: '1.0.2', released: 90, description: 'Sends a signal every five minutes. It has no web address.' }
 ]
 
 const beaconCheck: HealthCheck = { kind: 'healthchecks', key: 'demo-beacon-check' }
@@ -86,7 +88,7 @@ export interface DemoData {
 }
 
 /** The same numbers every time, so that tests and screenshots do not change. */
-function repeatable(seed: number): () => number {
+export function repeatable(seed: number): () => number {
   let state = seed
   return () => (state = (state * 1_664_525 + 1_013_904_223) >>> 0) / 4_294_967_296
 }
@@ -182,7 +184,8 @@ export function demoData(scenario: DemoScenario, now: Date): DemoData {
       healthCheck: signal ? beaconCheck : watched ? { kind: 'http', url: site } : { kind: 'none' },
       version: { source: 'manual', value: item.version ?? '' },
       notes: item.notes ?? '',
-      costs
+      costs,
+      machine: item.machine ?? (item.shared ? 'vps-alpha' : null)
     }
   })
 

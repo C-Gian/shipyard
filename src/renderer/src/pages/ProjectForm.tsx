@@ -7,6 +7,7 @@ import { CostsEditor } from '@/components/CostsEditor'
 import { DeleteButton } from '@/components/DeleteButton'
 import { Icon } from '@/components/Icon'
 import { ErrorText, Main, Top } from '@/components/layout'
+import { MachineField } from '@/components/MachineField'
 import { Button } from '@/components/ui/button'
 import { Choice, Field, Input, Select } from '@/components/ui/fields'
 import { useAction, useEscape, useNow } from '@/lib/hooks'
@@ -49,7 +50,8 @@ export function ProjectForm({ project }: { project: ProjectView | null }) {
       return
     }
     const saved = await perform({ type: 'project/save', project: inputOf(draft, project, today) })
-    if (saved?.id !== undefined) open(saved.id)
+    // A machine written here for the first time still has to be connected.
+    if (saved?.id !== undefined) open(saved.id, draft.machineIsNew ? 'machine' : undefined)
   }
 
   const address = (name: 'address' | 'site' | 'log', help: string): ReactNode => (
@@ -195,6 +197,11 @@ export function ProjectForm({ project }: { project: ProjectView | null }) {
             onChange={(costs) => {
               change({ costs })
             }}
+          />
+          <MachineField
+            draft={draft}
+            wrong={problems.has('machine')}
+            onChange={change}
           />
           <div className="pair">
             {address('site', t('form.linkHelp'))}

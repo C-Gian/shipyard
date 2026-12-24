@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import {
+  machineAddressSchema,
+  machineNameSchema,
+  machinePortSchema,
+  machineUserSchema
+} from './machine'
+import {
   costSchema,
   idSchema,
   maxCosts,
@@ -17,7 +23,8 @@ const costInput = z.strictObject({ ...costSchema.shape, id: costSchema.shape.id.
 const projectInput = z.strictObject({
   ...projectSchema.omit({ schemaVersion: true, id: true, serverId: true, fromServers: true, costs: true }).shape,
   id: idSchema.nullable(),
-  costs: z.array(costInput).max(maxCosts)
+  costs: z.array(costInput).max(maxCosts),
+  machine: machineNameSchema.nullable()
 })
 export type CostInput = z.infer<typeof costInput>
 export type ProjectInput = z.infer<typeof projectInput>
@@ -46,6 +53,33 @@ export const commandSchema = z.discriminatedUnion('type', [
   /** Gives the cost of a server of version 1 to a project. */
   z.strictObject({ type: z.literal('server/assign'), serverId: idSchema, projectId: idSchema }),
 
+  /** How this PC reaches a machine. Kept encrypted here, and never sent back. */
+  z.strictObject({
+    type: z.literal('machine/connect'),
+    machine: machineNameSchema,
+    address: machineAddressSchema,
+    port: machinePortSchema,
+    user: machineUserSchema
+  }),
+  /** Copies one of the two commands that the interface shows. */
+  z.strictObject({
+    type: z.literal('machine/copy'),
+    machine: machineNameSchema,
+    which: z.enum(['install', 'uninstall'])
+  }),
+  /** Asks the machine for its key, to show it to the owner. */
+  z.strictObject({ type: z.literal('machine/ask-key'), machine: machineNameSchema }),
+  /** The owner compared this key: from now on only this one is accepted. */
+  z.strictObject({
+    type: z.literal('machine/trust'),
+    machine: machineNameSchema,
+    fingerprint: z.string().regex(/^SHA256:[A-Za-z0-9+/]{43}$/)
+  }),
+  z.strictObject({ type: z.literal('machine/read'), machine: machineNameSchema }),
+  z.strictObject({ type: z.literal('machine/forget'), machine: machineNameSchema }),
+  /** The one on screen is read more often. */
+  z.strictObject({ type: z.literal('machine/watch'), machine: machineNameSchema.nullable() }),
+
   z.strictObject({ type: z.literal('billing/top-up'), cents: amount.min(1) }),
   z.strictObject({ type: z.literal('billing/correct'), cents: amount }),
   z.strictObject({ type: z.literal('billing/vat'), vat: vatSchema }),
@@ -73,6 +107,7 @@ export type Command = z.infer<typeof commandSchema>
 export const commandErrors = [
   'broken-file',
   'conflict',
+  'machine-unreachable',
   'not-found',
   'no-encryption',
   'not-in-demo',

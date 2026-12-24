@@ -29,11 +29,12 @@
     "broken-file": "This file on GitHub is damaged, so Shipyard won’t write over it. See Settings, Data.",
     "conflict": "This also changed on another PC. Choose a version in Settings, Data.",
     "not-found": "It’s no longer there. It may have been deleted on another PC.",
-    "no-encryption": "Windows can’t encrypt on this PC right now, so the token was not saved.",
+    "no-encryption": "Windows can’t encrypt on this PC right now, so nothing was saved.",
     "not-in-demo": "Turn off demo mode first.",
     "offline": "GitHub can’t be reached right now. Check the connection, then try again.",
     "token-rejected": "GitHub refused the token. Replace it, then try again.",
-    "unexpected": "Something went wrong and nothing was saved. Try again."
+    "unexpected": "Something went wrong and nothing was saved. Try again.",
+    "machine-unreachable": "The machine didn’t answer. Check address and port, and that it is on."
   },
   "type": {
     "website": "Website",
@@ -144,7 +145,15 @@
     "versionValue": "Version number",
     "deleteProject": "Delete project",
     "deleteProjectAsk": "Delete {{name}}, with its notes and costs? The data repository’s history keeps a copy.",
-    "versionHelp": "Optional."
+    "versionHelp": "Optional.",
+    "machine": "Machine",
+    "machineHelp": "Optional. The Linux VPS it runs on. Projects on the same one share it.",
+    "machineNone": "None",
+    "machineNew": "A new one…",
+    "machineName": "Name of the machine",
+    "machineNameHelp": "A name you choose, not its address: the name is saved with the project. You connect it after saving.",
+    "machineMissing": "Write a name for the machine.",
+    "machineWrong": "Write a name, not an address: for example vps-alpha."
   },
   "credit": {
     "estimated": "Estimated balance",
@@ -468,5 +477,125 @@
     "dateWrong": "Choose a date.",
     "fromCredit": "Paid from credit",
     "removeNamed": "Remove {{name}}"
+  },
+  "machine": {
+    "views": "Views of the project",
+    "tab": {
+      "overview": "Overview",
+      "machine": "Machine"
+    },
+    "open": "Machine",
+    "memory": "Memory",
+    "disk": "Disk",
+    "processor": "Processor",
+    "inUse": "In use",
+    "available": "Available",
+    "free": "Free",
+    "idle": "Idle",
+    "availableOf": "{{available}} available of {{total}}",
+    "freeOf": "{{available}} free of {{total}}",
+    "cores_one": "{{count}} core",
+    "cores_other": "{{count}} cores",
+    "busiest": "{{cores}}, busiest at {{time}} with {{percent}}",
+    "lastDay": "Last 24 hours",
+    "lastDayOf": "{{name}}, last 24 hours",
+    "now": "Now",
+    "load": "Load",
+    "loadHelp": "Over 1, 5 and 15 minutes",
+    "uptime": "Running for",
+    "uptimeHelp": "Since the last restart",
+    "restart": "Restart",
+    "restartYes": "Required",
+    "restartNo": "Not required",
+    "restartYesHelp": "To finish the system updates",
+    "restartNoHelp": "Nothing is waiting for it",
+    "readAt": "Last reading",
+    "ago": "{{amount}} {{unit}} ago.",
+    "readAgain": "Read again",
+    "fine": "Plenty of room",
+    "fineWhy": "{{name}} has been running for {{duration}} without a restart.",
+    "restartWhy": "A restart is required to finish the system updates.",
+    "reading": "Reading the machine takes a few seconds.",
+    "unavailable": "Machine data unavailable",
+    "lastReadings": "These are the last readings, from {{time}} on {{day}}.",
+    "noReadings": "There are no readings yet.",
+    "problem": {
+      "unreachable": "{{name}} didn’t answer. The project may be working all the same.",
+      "refused": "{{name}} answered but refused the key of this PC. Run the install command again.",
+      "invalid": "{{name}} answered something Shipyard doesn’t understand. Run the install command again."
+    },
+    "alert": {
+      "memoryAmber": "Memory is almost full",
+      "memoryRed": "Memory is full",
+      "memoryWhy": "{{available}} available of {{total}}, {{percent}}. When it runs out, projects on {{name}} can stop.",
+      "diskAmber": "The disk is almost full",
+      "diskRed": "The disk is full",
+      "diskWhy": "{{available}} free of {{total}}. When it fills up, projects on {{name}} can’t save anything.",
+      "processor": "The processor is overloaded",
+      "processorWhy": "At {{percent}}, and over 90% for at least 5 minutes: everything on it gets slower.",
+      "identity": "The machine’s key has changed",
+      "identityWhy": "Shipyard stopped reading {{name}} until you check it."
+    },
+    "connection": "Connection",
+    "connect": "Connect {{name}}",
+    "disconnect": "Disconnect from this PC",
+    "copy": "Copy the command",
+    "copied": "Copied",
+    "address": "Address",
+    "addressHelp": "Name or IP address. It stays encrypted on this PC.",
+    "addressWrong": "Write only a name or an IP address, for example vps.example.com",
+    "port": "SSH port",
+    "portWrong": "A number up to 65535.",
+    "user": "User for the readings",
+    "userHelp": "A new user, only for this. Never your own.",
+    "userWrong": "Small letters, digits and hyphens. Not root.",
+    "none": {
+      "title": "Not connected yet",
+      "text": "To read memory, disk and processor of {{name}}, Shipyard needs a way in that can only read. This PC makes a key of its own: no password, and none of your SSH keys."
+    },
+    "install": {
+      "title": "Run this once on {{name}}",
+      "text": "Open {{name}} as you always do, with a user that has sudo, and paste the command. Shipyard never runs it for you. It can be run again without harm.",
+      "done": "I ran it: show me its key",
+      "asking": "Asking the machine…",
+      "back": "Change the address",
+      "show": "Install command",
+      "again": "Run it again to repair the reading. From another PC, use the command shown there: each PC adds its own key.",
+      "step": {
+        "start": "Everything down to the last line runs as administrator, in one go.",
+        "names": "Stops at the first error. The user for the readings, the public key of this PC and the two folders used. A public key can be shown to anyone.",
+        "guard": "If that user already exists and isn’t the one made by Shipyard, it stops without touching anything.",
+        "user": "Creates the user, if it’s missing: no password, no sudo, no other group.",
+        "folders": "Creates the two folders. They belong to root: the new user can’t change them.",
+        "script": "Writes the only program the key can start. It reads processor, memory, disk, load, uptime and whether a restart is required, then prints them. It changes nothing.",
+        "scriptOwner": "The program belongs to root: the new user can run it, not change it.",
+        "key": "Adds the key of this PC beside those of your other PCs. “restrict” forbids terminal, tunnels and forwarding; “command” makes it always start that program, whatever is asked.",
+        "keyOwner": "The list of keys belongs to root too.",
+        "try": "Tries the program as the new user: you should see one line that starts with {\"version\":1.",
+        "fingerprints": "Prints the fingerprints of the machine. Keep them on screen: you need them in the next step.",
+        "end": "The end of the command."
+      }
+    },
+    "uninstall": {
+      "show": "Undo everything",
+      "again": "Run it on the machine to take away all that was installed, for every PC. Then disconnect it here.",
+      "step": {
+        "start": "Everything down to the last line runs as administrator.",
+        "names": "The same user and folders of the install command.",
+        "removeUser": "Removes the user, only if it is the one made by Shipyard.",
+        "removeFiles": "Removes the program and the keys. Nothing else was added.",
+        "end": "The end of the command."
+      }
+    },
+    "confirm": {
+      "title": "Is this {{name}}?",
+      "text": "The machine showed this fingerprint. Compare it with the ones printed by the command: one of them must be exactly the same.",
+      "yes": "It’s the same: connect",
+      "no": "If it isn’t there, don’t connect: something else is answering in its place."
+    },
+    "changed": {
+      "text": "{{name}} no longer shows the key you confirmed, so Shipyard stopped before signing in. It’s normal if you reinstalled it. If you didn’t, find out why first.",
+      "show": "Show the new key"
+    }
   }
 }

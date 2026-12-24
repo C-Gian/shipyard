@@ -50,6 +50,13 @@ export function formatter(language: Language) {
       const amount = digits(Math.abs(cents) / 100, 2)
       return `${cents < 0 ? minus : ''}${language === 'it' ? `${amount} €` : `€${amount}`}`
     },
+    decimal: (value: number) => digits(value, 2),
+    /** Of a machine: 96 MB, 8.5 GB. */
+    kilobytes: (value: number) => {
+      const gigabytes = Math.round((value / 1024 / 1024) * 10) / 10
+      if (value < 1024 * 1024) return `${digits(Math.round(value / 1024))} MB`
+      return `${digits(gigabytes, Number.isInteger(gigabytes) ? 0 : 1)} GB`
+    },
     megabytes: (bytes: number) => `${String(Math.max(1, Math.round(bytes / 1_000_000)))} MB`
   }
 }

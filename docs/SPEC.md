@@ -2,7 +2,7 @@
 
 A Windows 10 and 11 desktop app that shows the owner's software projects at a glance: what they are, how far along they are, whether the online ones are alive and what they cost.
 
-It is a dashboard: it reads and shows. It does not commit, manage tasks or access servers.
+It is a dashboard: it reads and shows. It does not commit or manage tasks. It enters a server only to read how the machine is doing, as described in Machine.
 
 ## Technology
 
@@ -19,6 +19,7 @@ The repository is public.
 - No real token, IP address, username, server path, balance or project name in code, tests, commits, logs, screenshots or documentation.
 - Tokens are entered in Settings and encrypted on the PC with Electron `safeStorage`. If encryption is unavailable they are not saved. The interface can never read them back in full.
 - Tokens never end up in the data repository.
+- Machines: see Machine, Security.
 - Before the first commit: `referenceUI` checked for personal data, third-party images and archives; complete `.gitignore`; gitleaks as a pre-commit check and in GitHub Actions.
 - Electron: `contextIsolation` and `sandbox` on, `nodeIntegration` off, restrictive CSP, minimal preload, IPC messages validated with Zod, external links opened in the browser and only if http/https.
 - Network calls start from the main process. Markdown notes are sanitised and cannot run HTML or scripts.
@@ -29,7 +30,7 @@ Real data lives in a second, **private** GitHub repository chosen in Settings, r
 
 | File | Content |
 |---|---|
-| `projects/<id>.json` | name, type, status, description, repository (optional link), links, health check, version, notes, costs |
+| `projects/<id>.json` | name, type, status, description, repository (optional link), links, health check, version, notes, costs, name of the machine |
 | `billing.json` | balance, date it refers to, VAT included or excluded, rate |
 | `settings.json` | shared preferences |
 
@@ -58,7 +59,7 @@ Up to version 0.9 the costs were in `servers/<id>.json`, and projects pointed to
 - The list shows the owner's projects, with a name chosen and changed by the owner. A GitHub repository is only an optional link of a project: there is no import, and new repositories are not announced.
 - Types: Desktop app, Background app, Mobile app, Website, Bot, Other.
 - Statuses: Planned, In progress, Testing, Production, Paused, Archived. The user chooses the status; it does not depend on health.
-- List grouped by status on the left, detail on the right. A search finds names, types, statuses, descriptions, notes and costs.
+- List grouped by status on the left, detail on the right. A search finds names, types, statuses, costs and machines.
 - Type, status and health of every project are readable in the list without clicking.
 - **Add and Edit are the same form,** with the same fields in the same order. Edit is filled in and also has Delete, which asks for confirmation. A name is enough for an idea.
 - Detail with the state of the project, its history, Markdown notes, costs and, discreetly, the link to the repository.
@@ -77,6 +78,34 @@ Up to version 0.9 the costs were in `servers/<id>.json`, and projects pointed to
 - **UptimeRobot**, optional, for the 30-day history even while the app is closed, with a read-only key. Without data the history shows gaps, not a false "online".
 - If the PC has no network, show "No connection" and the Unknown state, never everything in red.
 - Always show when the last check happened.
+
+### Machine
+
+How the Linux VPS under a project is doing. There is no Servers section: it is the second view of the project, beside Overview.
+
+- **Form:** an optional field "Machine", the same in Add and Edit: none, a new one, or one already used by another project, so that projects on the same VPS share it. The project keeps only the name. Something that looks like an address is refused as a name.
+- **Shown:** processor, memory (the "available" value, not "free"), disk, load, time since the last restart, restart required, time of the last reading, and the last 24 hours.
+- **A failed reading** says "Machine data unavailable" and leaves the last values, muted. It never says that the project is down.
+- **Warnings** at the top of every page:
+
+| | Amber | Red |
+|---|---|---|
+| Disk used | 80% | 90% |
+| Memory available | under 15% | under 7% |
+| Processor | over 90% for 5 minutes | never |
+| The machine shows another key | | always |
+
+- **How often:** every 30 seconds for the machine of the project on screen, every 5 minutes otherwise, also when the window is minimised. Never while the PC has no network.
+
+**Security**
+
+- SSH starts from the main process, with a key made by the app, one for each PC. It never uses a password, an SSH agent or other keys.
+- Private key, address, user and the confirmed key of the server are encrypted together with `safeStorage`, on that PC only. They are never in the data repository, in the logs or in errors, and the interface never gets the address back.
+- On the VPS: a user made for this, without password and sudo. Its key is limited in `authorized_keys` by `restrict` and by a forced command, which starts one script. Script, folders and list of keys belong to root.
+- The first time the app shows the fingerprint of the server, before signing in, and the owner compares it. If it changes, the app stops before signing in, warns, and reads nothing until the owner confirms the new one.
+- The answer is JSON, at most 8 KB, and is refused unless it has exactly the expected form.
+
+**Installation:** the app shows a command to run once on each VPS, explained part by part, and the one that undoes everything. The app never runs them. The command is made for Ubuntu 24.04, can be repeated, adds the key of a second PC beside the first, and does not touch the firewall, the general SSH settings or other services.
 
 ### Credit
 
@@ -132,7 +161,7 @@ The specification wins on behaviour, so these parts of `referenceUI` are not fol
 
 | Design | App |
 |---|---|
-| Servers page, server buttons, server among the stops of the line | No servers. The line goes from this PC, through the Internet or Healthchecks.io, to the project |
+| Servers page and server buttons | No Servers section. The middle stop of the line is the machine when the project has one, otherwise the Internet or Healthchecks.io |
 | The time is split between server and project | One time, on the last part of the line: the only one really measured |
 | "Repository" and "Server panel" beside the name | "Edit project". The repository is a small link under the costs |
 | Nothing about costs in Home | Costs in the third column, under the notes |
@@ -145,6 +174,11 @@ The specification wins on behaviour, so these parts of `referenceUI` are not fol
 | Settings: General, Connections, Updates | Also Data, and "Slow above" in General |
 | First run: GitHub, servers, credit | Data, versions, credit |
 | One GitHub token, and one for the hosting provider | Two GitHub tokens, plus Healthchecks.io and UptimeRobot keys |
+| Machine: how much each project uses, and the system | Only in use and available: the reading does not look inside the projects. The notches in use are all white |
+| Machine: how many months the disk will last | Not shown |
+| Machine: red from 95%, processor after 10 minutes | The limits of the Machine table above |
+| Machine: "No readings for 23 minutes", in red | "Machine data unavailable", not in red: it is not a project that is down |
+| Machine: nothing about load, restart and time of the reading | A row under the three columns, with "Read again", then the two commands |
 | While loading, "This PC: Connected" | "Checking…": it is not known yet |
 
 ## Screens missing from the design
@@ -152,6 +186,7 @@ The specification wins on behaviour, so these parts of `referenceUI` are not fol
 Built with the same visual language. Their pictures, with invented data, are in `docs/screenshots`.
 
 - Edit project, with costs and the confirmation before deleting
+- Connecting a machine: address, command with its explanation, fingerprint. Then a changed key
 - Which project pays for an old server
 - Notes editor with the password reminder
 - Healthchecks.io project: last signal instead of milliseconds

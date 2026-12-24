@@ -3,6 +3,7 @@
 @import './project.css' layer(components);
 @import './credit.css' layer(components);
 @import './form.css' layer(components);
+@import './machine.css' layer(components);
 
 @font-face {
   font-family: Geist;

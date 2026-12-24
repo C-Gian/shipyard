@@ -54,7 +54,7 @@
   }
 }
 
-.credit-warning {
+.warning {
   display: flex;
   min-width: 0;
   align-items: baseline;
@@ -62,21 +62,21 @@
   font-size: 14px;
 }
 /* Beside the pages there is room only on a wide screen. */
-.credit-warning.in-bar {
+.warning.in-bar {
   flex: 0 1 auto;
   margin-left: 48px;
 }
-.credit-warning.in-bar p {
+.warning.in-bar p {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.credit-warning.below {
+.warning.below {
   flex: none;
   padding: 0 40px 16px;
 }
 @media (max-width: 1100px) {
-  .credit-warning.below {
+  .warning.below {
     padding-inline: 32px 24px;
   }
 }

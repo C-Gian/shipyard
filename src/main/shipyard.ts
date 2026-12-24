@@ -1,7 +1,9 @@
-import { app, shell, type BrowserWindow } from 'electron'
+import { app, clipboard, shell, type BrowserWindow } from 'electron'
 import type { Command, CommandError, CostInput } from '../shared/commands'
 import { corrected, creditView, ownedCosts, toppedUp, type OwnedCost } from '../shared/credit'
 import { channels, type CommandResult } from '../shared/ipc'
+import { machineId } from '../shared/machine'
+import { commandText, installCommand, uninstallCommand } from '../shared/machineSetup'
 import { newId, schemaVersions, type Cost, type Project } from '../shared/model'
 import { localDate } from '../shared/plainDate'
 import type { AppState, WindowState } from '../shared/state'
@@ -10,6 +12,7 @@ import { OfflineError, TokenRejectedError } from './data/dataSync'
 import { withServer } from './data/migration'
 import { NotInDemoError } from './demo/demoWorkspace'
 import type { Preferences } from './preferences'
+import { MachineError } from './machines/sshLink'
 import { NoEncryptionError } from './secrets'
 import { UpdateService, type Updater } from './updates/updateService'
 import { externalUrl } from './urls'
@@ -82,6 +85,7 @@ export class Shipyard {
         history: workspace.history(project),
         release: workspace.release(project)
       })),
+      machines: workspace.machines.views(),
       unassigned,
       billing,
       settings,
@@ -222,6 +226,38 @@ export class Shipyard {
         return
       }
 
+      case 'machine/connect': {
+        const { address, port, user } = command
+        await workspace.machines.connect(command.machine, { address, port, user })
+        return
+      }
+      case 'machine/copy': {
+        const id = machineId(command.machine)
+        const setup = workspace.machines.views().find((machine) => machine.id === id)?.setup
+        if (!setup) throw new DataError('not-found')
+        await clipboard.writeText(
+          commandText(
+            command.which === 'install' ? installCommand(setup.user, setup.publicKey) : uninstallCommand(setup.user)
+          )
+        )
+        return
+      }
+      case 'machine/ask-key':
+        await workspace.machines.askKey(command.machine)
+        return
+      case 'machine/trust':
+        await workspace.machines.trust(command.machine, command.fingerprint)
+        return
+      case 'machine/read':
+        await workspace.machines.read(command.machine)
+        return
+      case 'machine/forget':
+        await workspace.machines.forget(command.machine)
+        return
+      case 'machine/watch':
+        workspace.machines.watch(command.machine)
+        return
+
       case 'billing/top-up':
       case 'billing/correct':
       case 'billing/vat': {
@@ -286,5 +322,6 @@ function errorCode(error: unknown): CommandError {
   if (error instanceof OfflineError) return 'offline'
   if (error instanceof TokenRejectedError) return 'token-rejected'
   if (error instanceof NoEncryptionError) return 'no-encryption'
+  if (error instanceof MachineError) return 'machine-unreachable'
   return 'unexpected'
 }

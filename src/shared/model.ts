@@ -85,6 +85,11 @@ export const projectSchema = z.looseObject({
   version: versionSchema,
   notes: z.string().max(50_000),
   costs: z.array(costSchema).default([]),
+  /**
+   * The name of the Linux machine it runs on, the same for all its projects. Only the name:
+   * address, user and key stay encrypted on each PC. Version 0.10 keeps it without knowing it.
+   */
+  machine: z.string().trim().min(1).max(60).nullable().default(null),
   /** Where it ran, in version 1. Kept as it was, used only to give costs to projects. */
   serverId: idSchema.nullable().optional(),
   /** The old servers whose cost is now here, complete: nothing they said is lost. */

@@ -29,11 +29,12 @@
     "broken-file": "Questo file su GitHub è danneggiato, quindi Shipyard non lo sovrascrive. Vedi Impostazioni, Dati.",
     "conflict": "È cambiato anche su un altro PC. Scegli una versione in Impostazioni, Dati.",
     "not-found": "Non c’è più. Forse è stato eliminato su un altro PC.",
-    "no-encryption": "In questo momento Windows non può cifrare su questo PC, quindi il token non è stato salvato.",
+    "no-encryption": "Windows non può cifrare su questo PC in questo momento, quindi non è stato salvato nulla.",
     "not-in-demo": "Prima disattiva la modalità demo.",
     "offline": "In questo momento GitHub non è raggiungibile. Controlla la connessione, poi riprova.",
     "token-rejected": "GitHub ha rifiutato il token. Sostituiscilo, poi riprova.",
-    "unexpected": "Qualcosa è andato storto e non è stato salvato nulla. Riprova."
+    "unexpected": "Qualcosa è andato storto e non è stato salvato nulla. Riprova.",
+    "machine-unreachable": "La macchina non ha risposto. Controlla indirizzo e porta, e che sia accesa."
   },
   "type": {
     "website": "Sito web",
@@ -144,7 +145,15 @@
     "versionValue": "Numero di versione",
     "deleteProject": "Elimina progetto",
     "deleteProjectAsk": "Eliminare {{name}}, con le sue note e i suoi costi? La cronologia del repository dei dati ne conserva una copia.",
-    "versionHelp": "Facoltativo."
+    "versionHelp": "Facoltativo.",
+    "machine": "Macchina",
+    "machineHelp": "Facoltativa. La VPS Linux su cui gira. I progetti sulla stessa la condividono.",
+    "machineNone": "Nessuna",
+    "machineNew": "Una nuova…",
+    "machineName": "Nome della macchina",
+    "machineNameHelp": "Un nome scelto da te, non l’indirizzo: il nome viene salvato con il progetto. La colleghi dopo aver salvato.",
+    "machineMissing": "Scrivi un nome per la macchina.",
+    "machineWrong": "Scrivi un nome, non un indirizzo: per esempio vps-alpha."
   },
   "credit": {
     "estimated": "Saldo stimato",
@@ -468,5 +477,125 @@
     "dateWrong": "Scegli una data.",
     "fromCredit": "Pagato dal credito",
     "removeNamed": "Rimuovi {{name}}"
+  },
+  "machine": {
+    "views": "Viste del progetto",
+    "tab": {
+      "overview": "Panoramica",
+      "machine": "Macchina"
+    },
+    "open": "Macchina",
+    "memory": "Memoria",
+    "disk": "Disco",
+    "processor": "Processore",
+    "inUse": "In uso",
+    "available": "Disponibile",
+    "free": "Libero",
+    "idle": "Inattivo",
+    "availableOf": "{{available}} disponibili su {{total}}",
+    "freeOf": "{{available}} liberi su {{total}}",
+    "cores_one": "{{count}} core",
+    "cores_other": "{{count}} core",
+    "busiest": "{{cores}}, picco alle {{time}} con {{percent}}",
+    "lastDay": "Ultime 24 ore",
+    "lastDayOf": "{{name}}, ultime 24 ore",
+    "now": "Ora",
+    "load": "Carico",
+    "loadHelp": "Su 1, 5 e 15 minuti",
+    "uptime": "Accesa da",
+    "uptimeHelp": "Dall’ultimo riavvio",
+    "restart": "Riavvio",
+    "restartYes": "Richiesto",
+    "restartNo": "Non richiesto",
+    "restartYesHelp": "Per completare gli aggiornamenti",
+    "restartNoHelp": "Niente lo sta aspettando",
+    "readAt": "Ultima lettura",
+    "ago": "{{amount}} {{unit}} fa.",
+    "readAgain": "Leggi di nuovo",
+    "fine": "C’è spazio",
+    "fineWhy": "{{name}} è accesa da {{duration}} senza riavvii.",
+    "restartWhy": "Serve un riavvio per completare gli aggiornamenti di sistema.",
+    "reading": "Leggere la macchina richiede qualche secondo.",
+    "unavailable": "Dati della macchina non disponibili",
+    "lastReadings": "Queste sono le ultime letture, delle {{time}} del {{day}}.",
+    "noReadings": "Non ci sono ancora letture.",
+    "problem": {
+      "unreachable": "{{name}} non ha risposto. Il progetto potrebbe funzionare lo stesso.",
+      "refused": "{{name}} ha risposto ma ha rifiutato la chiave di questo PC. Esegui di nuovo il comando di installazione.",
+      "invalid": "{{name}} ha risposto qualcosa che Shipyard non capisce. Esegui di nuovo il comando di installazione."
+    },
+    "alert": {
+      "memoryAmber": "La memoria è quasi piena",
+      "memoryRed": "La memoria è piena",
+      "memoryWhy": "{{available}} disponibili su {{total}}, {{percent}}. Quando finisce, i progetti su {{name}} possono fermarsi.",
+      "diskAmber": "Il disco è quasi pieno",
+      "diskRed": "Il disco è pieno",
+      "diskWhy": "{{available}} liberi su {{total}}. Quando si riempie, i progetti su {{name}} non possono salvare nulla.",
+      "processor": "Il processore è sovraccarico",
+      "processorWhy": "Al {{percent}}, e oltre il 90% da almeno 5 minuti: tutto ciò che ci gira rallenta.",
+      "identity": "La chiave della macchina è cambiata",
+      "identityWhy": "Shipyard ha smesso di leggere {{name}} finché non controlli."
+    },
+    "connection": "Collegamento",
+    "connect": "Collega {{name}}",
+    "disconnect": "Scollega da questo PC",
+    "copy": "Copia il comando",
+    "copied": "Copiato",
+    "address": "Indirizzo",
+    "addressHelp": "Nome o indirizzo IP. Resta cifrato su questo PC.",
+    "addressWrong": "Scrivi solo un nome o un indirizzo IP, per esempio vps.example.com",
+    "port": "Porta SSH",
+    "portWrong": "Un numero fino a 65535.",
+    "user": "Utente per le letture",
+    "userHelp": "Un utente nuovo, solo per questo. Mai il tuo.",
+    "userWrong": "Lettere minuscole, cifre e trattini. Non root.",
+    "none": {
+      "title": "Non ancora collegata",
+      "text": "Per leggere memoria, disco e processore di {{name}}, a Shipyard serve un accesso che possa solo leggere. Questo PC crea una chiave tutta sua: nessuna password e nessuna delle tue chiavi SSH."
+    },
+    "install": {
+      "title": "Esegui questo una volta su {{name}}",
+      "text": "Entra in {{name}} come fai di solito, con un utente che ha sudo, e incolla il comando. Shipyard non lo esegue mai al posto tuo. Puoi ripeterlo senza danni.",
+      "done": "L’ho eseguito: mostrami la chiave",
+      "asking": "Chiedo alla macchina…",
+      "back": "Cambia l’indirizzo",
+      "show": "Comando di installazione",
+      "again": "Eseguilo di nuovo per riparare la lettura. Da un altro PC usa il comando mostrato lì: ogni PC aggiunge la sua chiave.",
+      "step": {
+        "start": "Tutto, fino all’ultima riga, viene eseguito come amministratore in una volta sola.",
+        "names": "Si ferma al primo errore. L’utente per le letture, la chiave pubblica di questo PC e le due cartelle usate. Una chiave pubblica si può mostrare a chiunque.",
+        "guard": "Se quell’utente esiste già e non è quello creato da Shipyard, si ferma senza toccare nulla.",
+        "user": "Crea l’utente, se manca: senza password, senza sudo, senza altri gruppi.",
+        "folders": "Crea le due cartelle. Sono di root: il nuovo utente non può modificarle.",
+        "script": "Scrive l’unico programma che la chiave può avviare. Legge processore, memoria, disco, carico, tempo di accensione e se serve un riavvio, poi li stampa. Non modifica nulla.",
+        "scriptOwner": "Il programma è di root: il nuovo utente può eseguirlo, non modificarlo.",
+        "key": "Aggiunge la chiave di questo PC accanto a quelle degli altri tuoi PC. “restrict” vieta terminale, tunnel e inoltri; “command” fa partire sempre quel programma, qualunque cosa venga chiesta.",
+        "keyOwner": "Anche l’elenco delle chiavi è di root.",
+        "try": "Prova il programma come nuovo utente: devi vedere una riga che inizia con {\"version\":1.",
+        "fingerprints": "Stampa le impronte della macchina. Tienile sullo schermo: servono nel prossimo passo.",
+        "end": "La fine del comando."
+      }
+    },
+    "uninstall": {
+      "show": "Annulla tutto",
+      "again": "Eseguilo sulla macchina per togliere tutto ciò che è stato installato, per tutti i PC. Poi scollegala qui.",
+      "step": {
+        "start": "Tutto, fino all’ultima riga, viene eseguito come amministratore.",
+        "names": "Lo stesso utente e le stesse cartelle del comando di installazione.",
+        "removeUser": "Toglie l’utente, solo se è quello creato da Shipyard.",
+        "removeFiles": "Toglie il programma e le chiavi. Non è stato aggiunto altro.",
+        "end": "La fine del comando."
+      }
+    },
+    "confirm": {
+      "title": "È davvero {{name}}?",
+      "text": "La macchina ha mostrato questa impronta. Confrontala con quelle stampate dal comando: una deve essere identica.",
+      "yes": "È identica: collega",
+      "no": "Se non c’è, non collegare: sta rispondendo qualcos’altro al suo posto."
+    },
+    "changed": {
+      "text": "{{name}} non mostra più la chiave che avevi confermato, quindi Shipyard si è fermato prima di entrare. È normale se l’hai reinstallata. Se non l’hai fatto, prima scopri perché.",
+      "show": "Mostra la nuova chiave"
+    }
   }
 }

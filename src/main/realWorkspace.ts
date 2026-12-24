@@ -14,6 +14,9 @@ import { DataSync } from './data/dataSync'
 import { GitHubApi } from './github/githubApi'
 import { GitHubLibrary } from './github/githubLibrary'
 import { HealthMonitor } from './health/healthMonitor'
+import { MachineMonitor } from './machines/machineMonitor'
+import type { MachineVault } from './machines/machineVault'
+import { sshLink } from './machines/sshLink'
 import type { Fetch } from './net/http'
 import type { Preferences } from './preferences'
 import type { TokenVault } from './secrets'
@@ -28,6 +31,7 @@ export interface RealWorkspaceParts {
   addresses: ServiceAddresses
   preferences: Preferences
   vault: TokenVault
+  machineVault: MachineVault
   /** Time between two requests to UptimeRobot. */
   uptimeRobotPaceMs: number
   onChange: () => void
@@ -46,6 +50,7 @@ export class RealWorkspace implements Workspace {
   readonly #sync: DataSync
   readonly #library: GitHubLibrary
   readonly #health: HealthMonitor
+  readonly machines: MachineMonitor
 
   constructor(parts: RealWorkspaceParts) {
     this.#parts = parts
@@ -60,6 +65,7 @@ export class RealWorkspace implements Workspace {
         onChange()
         void this.#library.catchUp()
         void this.#health.catchUp()
+        this.machines.catchUp()
       }
     })
     this.#library = new GitHubLibrary({
@@ -74,6 +80,12 @@ export class RealWorkspace implements Workspace {
       connections: this.#connections,
       projects: () => this.store.read().projects,
       slowThresholdMs: () => this.store.read().settings.slowThresholdMs
+    })
+    this.machines = new MachineMonitor({
+      ...parts,
+      vault: parts.machineVault,
+      link: sshLink,
+      names: () => this.store.read().projects.flatMap(({ machine }) => machine ?? [])
     })
   }
 
@@ -128,12 +140,14 @@ export class RealWorkspace implements Workspace {
     this.#sync.start()
     this.#library.start()
     this.#health.start()
+    this.machines.start()
   }
 
   stop(): void {
     this.#sync.stop()
     this.#library.stop()
     this.#health.stop()
+    this.machines.stop()
   }
 
   runChecks(): Promise<void> {

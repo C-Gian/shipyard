@@ -76,6 +76,19 @@ Older lines about servers, filters, counters, the list of repositories and the s
 - **In Italian the status is "Archiviato",** not "Archiviati": the same word is also a choice in the form.
 - **The tests no longer compare pixels with the prototype:** it has other content now. They check colours, use of the space, and that nothing is cut at 13 sizes in both languages.
 
+## Version 0.11: machine of a project
+
+- **SSH library: `ssh2` 1.17.0,** not the 2.0.0 that came out a few days before: a new major version of something that handles keys can wait. It runs without its optional native code, which is left out of the installer. **Review.**
+- **The data repository keeps only the name of the machine.** Address and user are written again on the second PC: it needs its own key anyway.
+- **Project files stay at version 2.** Shipyard 0.10 does not know the new field, but keeps it when it saves a project.
+- **Two names written almost the same are one machine,** for example "VPS alpha" and "vps-alpha". A machine is renamed by choosing "A new one" in its projects, and then has to be connected again.
+- **How much each project uses is not read.** It would need more rights on the machine, or access to Docker, which is almost the same as root.
+- **"Over 90% for 5 minutes" means every reading of those minutes.** When nobody is looking the readings are 5 minutes apart, and the machine's own counters give the average between them.
+- **A warning lasts up to 11 minutes after the last good reading,** so one failed reading does not hide it.
+- **After a changed key nothing is retried** until the owner asks to see the new one.
+- **The user has `/bin/sh` as its shell:** the forced command needs one. The key can never reach it.
+- **The proof of what the key cannot do runs on GitHub Actions,** not on the owner's PC, which has no Docker or WSL.
+
 ## Checks
 
 - **The secret scan skips `release/`,** like the other generated folders. It is made by `npm run dist`, is ignored by Git, and holds the libraries of other people with their authors' addresses. What is committed is still scanned, always.

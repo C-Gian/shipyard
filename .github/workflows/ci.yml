@@ -24,6 +24,25 @@ jobs:
           node-version: 24
       - run: node scripts/gitleaks.mjs all
 
+  # Installs the reading on a real Ubuntu that is thrown away, and tries to do more with its key.
+  machine:
+    name: Machine key
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update -q && sudo apt-get install -yq openssh-server && sudo systemctl start ssh
+      - run: npm run test:linux
+        env:
+          THROWAWAY_MACHINE: 'yes'
+
   app:
     name: App
     runs-on: windows-latest

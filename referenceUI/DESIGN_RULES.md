@@ -2,7 +2,7 @@
 
 Riferimento unico per l'interfaccia di Shipyard (Electron, React, Tailwind, shadcn/ui). **Sostituisce ogni versione precedente.** Aspetto e comportamento sono in `prototype.html`, le immagini in `screens/`. Se prototipo e regole non coincidono, chiedi: non scegliere in silenzio.
 
-**Dopo il prototipo** il comportamento è cambiato: niente server, costi dentro i progetti, repository facoltativa. Queste regole sono aggiornate; `prototype.html` e `screens/` mostrano ancora la pagina Servers e valgono solo per l'aspetto. La vista Machine arriva con la versione 0.11. L'elenco delle differenze è in fondo a `docs/SPEC.md`.
+**Dopo il prototipo** il comportamento è cambiato: niente server, costi dentro i progetti, repository facoltativa. Queste regole sono aggiornate; `prototype.html` e `screens/` mostrano ancora la pagina Servers e valgono solo per l'aspetto. L'elenco delle differenze è in fondo a `docs/SPEC.md`.
 
 Il prototipo è un riferimento visivo con dati inventati: non copiarne il codice.
 
@@ -126,22 +126,23 @@ Soglie proposte: lento oltre 800 ms, giù dopo 2 controlli falliti di fila. Tien
 
 **Machine.** Seconda vista del progetto, solo se gira su una VPS: "Overview" e "Machine" accanto al nome. Ci si arriva anche dal nome del server sulla linea. Cambiando progetto la vista resta la stessa, se anche quello è su VPS.
 
-- **Verdetto:** "Plenty of room", oppure la risorsa più in difficoltà e chi la usa di più: "Memory is almost full. Quayside uses 512 MB of 1 GB."
+- **Verdetto:** "Plenty of room", oppure la risorsa più in difficoltà e quanto resta: "Memory is almost full. 96 MB available of 1 GB, 9%."
 - **Tre colonne:** Memory, Disk, Processor. Ognuna: titolo 20px, percentuale 56/64px, quanto resta, 30 tacche, elenco con i valori, ultime 24 ore.
-- **Tacche:** 30, larghe 8px, alte 64px, ognuna vale 1/30 del totale. Prima questo progetto `ink`, poi gli altri `#8D959A`, il sistema `#4A5156`, il libero solo bordo `control`. Un progetto in funzione ha sempre almeno una tacca. Righe dell'elenco 32px.
+- **Tacche:** 30, larghe 8px, alte 64px, ognuna vale 1/30 del totale. In uso `ink`, il resto solo bordo `control`. Non si sa quanto usa ogni progetto. Righe dell'elenco 32px.
 - **Ultime 24 ore:** 24 barre larghe 8px, alte 96px, scala fissa da 0 a 100%. Puntando un'ora, la stessa ora si legge in tutte e tre le colonne.
-- **Soglie:** `slow` dall'80%, `down` dal 95%. Per il processore solo se dura almeno 10 minuti.
-- **In Overview**, se una risorsa supera la soglia, sotto il nome del server compare "Memory almost full" in `slow` e la frase del verdetto lo cita. Non dire che è la causa: Shipyard non può saperlo.
-- **Disco:** i mesi rimasti si calcolano dalla crescita degli ultimi 30 giorni. Con meno di 7 giorni di dati non si mostrano.
+- **Sotto le colonne:** carico, tempo di accensione, riavvio richiesto, ultima lettura con "Read again"; poi, piccoli, il comando di installazione e quello per annullare.
+- **Soglie:** disco usato `slow` dall'80%, `down` dal 90%. Memoria disponibile `slow` sotto il 15%, `down` sotto il 7%. Processore solo `slow`, oltre il 90% per 5 minuti. Stessi avvisi in alto, in ogni pagina.
+- **In Overview**, se una risorsa supera la soglia, sotto il nome del server compare "Memory almost full" nel colore dell'avviso. Non dire che è la causa: Shipyard non può saperlo.
 
 | Situazione | Cosa si vede |
 |---|---|
-| Server giù | "No readings for 23 minutes", ultimi valori in `muted` |
+| Lettura fallita | "Machine data unavailable", mai "Down" né rosso, ultimi valori in `muted` |
+| Chiave della macchina cambiata | "The machine's key has changed" in `down`, nessun valore |
 | PC senza rete | "This PC is offline", ultimi valori in `muted` |
-| Macchina non collegata | "Not connected yet", spiegazione e "Connect vps-beta" |
+| Macchina non collegata | "Not connected yet", spiegazione e "Connect vps-beta"; poi il comando spiegato e l'impronta da confrontare |
 | Caricamento | "–" al posto dei valori, tacche vuote |
 
-**Da dove arrivano i dati.** Il controllo dell'indirizzo dice solo se un progetto risponde: per vedere dentro la macchina serve un accesso in **sola lettura** alla VPS. La scelta tecnica va fatta prima di implementare. Le credenziali stanno cifrate sul PC, mai nel repository.
+**Da dove arrivano i dati.** Il controllo dell'indirizzo dice solo se un progetto risponde: per vedere dentro la macchina serve un accesso in **sola lettura** alla VPS, descritto in `docs/SPEC.md`. Le credenziali stanno cifrate sul PC, mai nel repository.
 
 **Navigazione.** Accanto a Home "1 down" se serve; accanto a Credit sempre il saldo, `slow` o `down` se non basta. Così i problemi si vedono da ogni pagina. Se il credito non basta, la frase completa è nella barra (da 1701px) o subito sotto, in ogni pagina tranne Credit.
 

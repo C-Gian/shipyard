@@ -7,7 +7,7 @@ test.use({ switches: ['--demo=empty', '--now=2027-03-03T14:32:00', '--force-devi
 const main = (page: Page) => page.getByRole('main')
 const side = (page: Page) => page.getByRole('complementary')
 const verdict = (page: Page) => main(page).getByRole('heading', { level: 2 }).first()
-const warning = (page: Page) => page.locator('[data-credit-warning]')
+const warning = (page: Page) => page.locator('[data-warning="credit"]')
 const renewals = (page: Page) => main(page).getByRole('listitem')
 
 interface Written {

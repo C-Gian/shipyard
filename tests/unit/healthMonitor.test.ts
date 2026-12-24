@@ -24,7 +24,8 @@ const project = (id: string, healthCheck: HealthCheck, status: Project['status']
   healthCheck,
   version: { source: 'manual', value: '' },
   notes: '',
-  costs: []
+  costs: [],
+  machine: null
 })
 const direct = (id: string, url: string, status?: Project['status']): Project => project(id, { kind: 'http', url }, status)
 

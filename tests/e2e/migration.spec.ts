@@ -58,6 +58,8 @@ test('old servers become costs, and Shipyard asks where those it cannot place go
   expect(costsOf(services, 'nimbus')).toEqual([])
   expect(services.data.has('servers/vps-two.json')).toBe(true)
 
+  // The keys for the pages work only once the first run is over.
+  await expect(title(page)).toHaveText('Moonbot')
   // Until they are placed, their cost still counts.
   await page.keyboard.press('Control+2')
   await expect(page.getByRole('definition').first()).toHaveText('€19.98')

@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next'
+import type { MachineView } from '../../../shared/machine'
 import type { ProjectStatus } from '../../../shared/model'
 import type { ProjectView } from '../../../shared/state'
 import { Line, type Leg, type Stop } from '@/components/Line'
 import type { IconName } from '@/components/Icon'
 import { useFormat } from '@/lib/format'
 import { runsHere, useShownHealth } from '@/lib/health'
+import { alertTone, useAlertText, useMachine } from '@/lib/machine'
+import { useNavigation } from '@/lib/navigation'
 import { useAppState } from '@/lib/state'
 
 /** From this PC to the project, or from the idea to production. */
@@ -19,6 +22,9 @@ function Route({ project }: { project: ProjectView }) {
   const { network, signals } = useAppState()
   const { kind, waiting, value } = useShownHealth()(project)
   const { health, release, type, healthCheck } = project
+  const { open } = useNavigation()
+  const machine = useMachine(project)
+  const alertText = useAlertText()
   const offline = network === 'offline'
   const cut = offline || waiting
   const signal = healthCheck.kind === 'healthchecks'
@@ -32,6 +38,13 @@ function Route({ project }: { project: ProjectView }) {
     const text = signal && health.lastSignalAt !== null ? t('line.signalAgo', { value }) : value
     return { state: kind === 'slow' ? 'slow' : 'on', text, pulse: true }
   }
+  const worst = cut ? undefined : machine?.alerts[0]
+  /** Not reading the machine is not a problem of the project. */
+  const machineDetail = (of: MachineView): string => {
+    if (worst) return alertText(worst, of).short
+    if (of.step !== 'connected') return t('machine.none.title')
+    return t(of.problem !== null ? 'machine.unavailable' : of.reading ? 'machine.fine' : 'line.checking')
+  }
   const middle: Stop = signal
     ? {
         icon: 'live',
@@ -40,7 +53,19 @@ function Route({ project }: { project: ProjectView }) {
         state: cut || deaf ? 'off' : 'ok',
         leg: last()
       }
-    : {
+    : machine
+      ? {
+          icon: 'servers',
+          title: machine.name,
+          detail: cut ? '' : machineDetail(machine),
+          onOpen: () => {
+            open(project.id, 'machine')
+          },
+          tone: worst ? alertTone(worst) : 'normal',
+          state: cut ? 'off' : 'ok',
+          leg: last()
+        }
+      : {
         icon: 'live',
         title: t('line.internet'),
         detail: cut ? '' : t('line.reachable'),

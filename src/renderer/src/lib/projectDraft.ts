@@ -10,6 +10,7 @@ import {
   type ProjectStatus,
   type ProjectType
 } from '../../../shared/model'
+import { machineNameSchema } from '../../../shared/machine'
 import type { PlainDate } from '../../../shared/plainDate'
 import { editableCents, parseCents } from './format'
 import { externalLink } from './links'
@@ -36,6 +37,10 @@ export interface ProjectDraft {
   address: string
   signal: string
   costs: CostDraft[]
+  /** Empty when it runs on none. */
+  machine: string
+  /** Its name is being written here for the first time. */
+  machineIsNew: boolean
   site: string
   log: string
   repository: string
@@ -67,6 +72,8 @@ export function draftOf(project: Project | null, today: PlainDate, language: str
       date: nextRenewal(cost, today),
       paidFromCredit: cost.paidFromCredit
     })),
+    machine: project?.machine ?? '',
+    machineIsNew: false,
     site: links?.site ?? '',
     log: links?.log ?? '',
     repository: project?.repository ?? '',
@@ -104,6 +111,7 @@ export function problemsOf(draft: ProjectDraft): string[] {
       [costField(key, 'amount'), costCents(amount) === null],
       [costField(key, 'date'), !plainDateSchema.safeParse(date).success]
     ]),
+    ['machine', draft.machineIsNew && !machineNameSchema.safeParse(draft.machine).success],
     ['site', wrong(draft.site)],
     ['log', wrong(draft.log)],
     ['repository', repository !== '' && !repositoryNameSchema.safeParse(repository).success]
@@ -148,6 +156,7 @@ export function inputOf(draft: ProjectDraft, project: Project | null, today: Pla
         ? { source: 'github' }
         : { source: 'manual', value: draft.versionValue.trim() },
     notes: project?.notes ?? '',
-    costs: draft.costs.map((cost) => costInput(cost, today))
+    costs: draft.costs.map((cost) => costInput(cost, today)),
+    machine: text(draft.machine)
   }
 }

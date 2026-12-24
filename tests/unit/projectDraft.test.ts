@@ -27,7 +27,8 @@ const project: Project = {
   costs: [
     { id: 'vps', name: 'VPS', costCents: 999, frequency: 'monthly', date: '2027-01-31', paidFromCredit: true },
     { id: 'domain', name: 'Domain', costCents: 1200, frequency: 'yearly', date: '2027-08-01', paidFromCredit: false }
-  ]
+  ],
+  machine: null
 }
 const empty = (part: Partial<ProjectDraft> = {}): ProjectDraft => ({ ...draftOf(null, today, 'en'), ...part })
 

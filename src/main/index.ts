@@ -5,6 +5,7 @@ import { DemoWorkspace } from './demo/demoWorkspace'
 import { registerIpc } from './ipc'
 import { launchOptions } from './launchOptions'
 import { createMainWindow } from './mainWindow'
+import { MachineVault } from './machines/machineVault'
 import { Preferences } from './preferences'
 import { protectSession, protectWebContents } from './protections'
 import { RealWorkspace } from './realWorkspace'
@@ -41,7 +42,8 @@ async function start(): Promise<void> {
   if (options.demo) preferences.update({ demo: true })
   const folder = app.getPath('userData')
   const vault = new TokenVault(folder, safeStorage)
-  await vault.open()
+  const machineVault = new MachineVault(folder, safeStorage)
+  await Promise.all([vault.open(), machineVault.open()])
   // Apart from the interface: no cookies, no saved answers.
   const network = session.fromPartition('services', { cache: false })
   const now = (): Date => new Date(Date.now() + options.clockOffsetMs)
@@ -54,6 +56,7 @@ async function start(): Promise<void> {
             folder,
             preferences,
             vault,
+            machineVault,
             onChange,
             fetch: (url, request) => network.fetch(url, request),
             isOnline: () => net.isOnline(),

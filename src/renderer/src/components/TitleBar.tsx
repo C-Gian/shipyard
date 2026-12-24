@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Command } from '../../../shared/commands'
-import { CreditWarning } from '@/components/CreditWarning'
 import { Icon } from '@/components/Icon'
+import { Warnings } from '@/components/Warnings'
 import { duration, useFormat } from '@/lib/format'
-import { useMedia, useNow } from '@/lib/hooks'
+import { useNow } from '@/lib/hooks'
 import { useNavigation, type Route } from '@/lib/navigation'
 import { run, useAppState } from '@/lib/state'
 import { cn } from '@/lib/utils'
@@ -45,7 +45,6 @@ function Pages() {
   const format = useFormat()
   const { projects, credit, network } = useAppState()
   const { route, go } = useNavigation()
-  const roomy = useMedia('(min-width: 1701px)')
   const down = network === 'offline' ? 0 : projects.filter(({ health }) => health.kind === 'down').length
 
   return (
@@ -81,7 +80,7 @@ function Pages() {
           }}
         />
       </nav>
-      {roomy && <CreditWarning className="in-bar app-no-drag" />}
+      <Warnings place="in-bar" />
       <LastCheck />
     </>
   )

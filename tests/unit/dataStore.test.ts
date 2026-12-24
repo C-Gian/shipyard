@@ -15,6 +15,7 @@ const project = (id: string, extra: object = {}): Project => ({
   version: { source: 'manual', value: '' },
   notes: '',
   costs: [],
+  machine: null,
   ...extra
 })
 const synced = (value: unknown, sha = 'one'): Entry => ({

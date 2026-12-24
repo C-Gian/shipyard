@@ -41,6 +41,11 @@ for (const language of ['English', 'Italiano']) {
       await check(`page ${key}`)
     }
     await page.keyboard.press('Control+1')
+    for (const project of ['Moonbot', 'Beacon']) {
+      await page.locator('[data-project]').filter({ hasText: project }).click()
+      await page.getByRole('button', { name: /^(Machine|Macchina)$/ }).last().click()
+      await check(`machine of ${project}`)
+    }
     await page.getByRole('button', { name: /^(Edit project|Modifica progetto)$/ }).click()
     await check('form')
   })

@@ -1,11 +1,11 @@
 # Shipyard
 
-Windows 10/11 desktop dashboard for personal software projects. It reads and shows; it never commits to project repositories, manages tasks or accesses servers.
+Windows 10/11 desktop dashboard for personal software projects. It reads and shows; it never commits to project repositories or manages tasks. It enters a server only to read how the machine is doing.
 
 - Progress and how to resume: `docs/PROGRESS.md`. Choices made on the owner's behalf: `docs/DECISIONS.md`.
 - Behaviour: `docs/SPEC.md`. Appearance: `referenceUI/DESIGN_RULES.md` and `referenceUI/prototype.html`.
 - Design wins on appearance, the spec wins on behaviour. If still unclear, ask.
-- The app shows the owner's projects, not repositories. There are no servers: costs belong to projects.
+- The app shows the owner's projects, not repositories. There is no Servers section: costs belong to projects, and a machine is only a view of a project.
 - The design is final and deliberately flat: no shadows, glow, glass or bordered cards. The known differences are listed at the end of the spec.
 
 ## Working with the owner
@@ -20,6 +20,7 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 
 - Never put real tokens, IP addresses, usernames, server paths, balances or project names in code, tests, commits, logs, screenshots or docs. Invented data only.
 - Tokens are encrypted with Electron `safeStorage` and never reach the renderer, the logs or the data repository. If encryption is unavailable, do not store them.
+- Machines: the only SSH access is the reading in `src/main/machines`, with a key made by the app and limited to one script. Address, user, private key and fingerprint stay encrypted on the PC. Never use the owner's SSH keys, never connect to their machines: they run the commands.
 - Never bypass gitleaks or the pre-commit hook.
 - Commits use the GitHub noreply address, set for this repository only. The hook refuses any other.
 
@@ -45,6 +46,7 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 | `src/renderer` | React interface |
 | `src/shared` | Types and names used by all of them |
 | `tests/e2e` | Tests on the real app |
+| `tests/linux` | What the key of a machine cannot do. It changes the system: only on the throwaway Ubuntu of GitHub Actions |
 
 ## Commands
 

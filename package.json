@@ -1,7 +1,7 @@
 {
   "name": "shipyard",
   "productName": "Shipyard",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "A Windows dashboard that shows personal software projects at a glance.",
   "author": "C-Gian",
@@ -22,6 +22,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:linux": "vitest run --config vitest.linux.config.ts",
     "screenshots": "node scripts/screenshots.mjs",
     "secrets": "node scripts/gitleaks.mjs all",
     "check": "node scripts/check.mjs",
@@ -35,6 +36,7 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@types/ssh2": "1.15.6",
     "@vitejs/plugin-react": "6.4.0",
     "clsx": "2.1.1",
     "electron": "45.8.2",
@@ -58,7 +60,8 @@
     "zod": "4.6.7"
   },
   "dependencies": {
-    "electron-updater": "6.8.11"
+    "electron-updater": "6.8.11",
+    "ssh2": "1.17.0"
   },
   "overrides": {
     "electron-updater": {

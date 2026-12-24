@@ -7,6 +7,9 @@ directories:
 files:
   - out/**
   - package.json
+  # ssh2 can use native code to go faster: for one short answer it is not worth it.
+  - '!**/node_modules/{cpu-features,nan,buildcheck}/**'
+  - '!**/node_modules/ssh2/lib/protocol/crypto/{build,src}/**'
 electronLanguages: [en-US, it]
 npmRebuild: false
 win:

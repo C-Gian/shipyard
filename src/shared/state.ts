@@ -1,5 +1,6 @@
 import type { CreditView } from './credit'
 import type { HealthKind } from './health'
+import type { MachineView } from './machine'
 import type { Billing, OldServer, Project, SharedSettings } from './model'
 
 /** What the main process tells the interface. The interface only shows it. */
@@ -13,6 +14,8 @@ export interface AppState {
   /** To add to this PC's clock. Zero, except in tests. */
   clockOffsetMs: number
   projects: ProjectView[]
+  /** The machines that some project runs on. */
+  machines: MachineView[]
   /** Servers of version 1 that the owner has to give to a project. */
   unassigned: OldServer[]
   billing: Billing

@@ -24,11 +24,17 @@ export function Main({ children, focusable = false }: { children: ReactNode; foc
   )
 }
 
-export function Top({ title, about, actions }: { title: string; about?: string; actions?: ReactNode }) {
+export function Top({ title, about, tabs, actions }: {
+  title: string
+  about?: string
+  tabs?: ReactNode
+  actions?: ReactNode
+}) {
   return (
     <div className="top">
       <h1 title={title}>{title}</h1>
       {about !== undefined && <span className="about">{about}</span>}
+      {tabs}
       {actions && <div className="actions">{actions}</div>}
     </div>
   )
