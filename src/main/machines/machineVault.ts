@@ -2,7 +2,13 @@ import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import ssh2 from 'ssh2'
 import { z } from 'zod'
-import { machineAddressSchema, machinePortSchema, machineUserSchema } from '../../shared/machine'
+import {
+  machineAddressSchema,
+  machineGuideSchema,
+  machinePortSchema,
+  machineUserSchema,
+  ownerUserSchema
+} from '../../shared/machine'
 import { idSchema } from '../../shared/model'
 import { readJson, writeJson } from '../data/jsonFile'
 import { NoEncryptionError, type Encryption } from '../secrets'
@@ -12,7 +18,14 @@ const savedMachineSchema = z.object({
   port: machinePortSchema,
   user: machineUserSchema,
   /** The key of the server that the owner confirmed. */
-  hostKey: z.base64().nullable()
+  hostKey: z.base64().nullable(),
+  // Version 0.11.0 did not write the next ones.
+  /** The user the owner signs in with, only to write the commands. */
+  owner: ownerUserSchema.nullable().default(null),
+  /** The machine refused the key: nothing is tried until the owner asks, also after a restart. */
+  suspended: z.boolean().default(false),
+  /** Where the guide was left. */
+  guide: machineGuideSchema.nullable().default(null).catch(null)
 })
 export type SavedMachine = z.infer<typeof savedMachineSchema>
 
@@ -30,6 +43,8 @@ const fileSchema = z.object({ encrypted: z.base64() })
 export class MachineVault {
   readonly #path: string | null
   #content: Content
+  /** One change at a time, or two together would lose the first. */
+  #last: Promise<void> = Promise.resolve()
 
   constructor(
     folder: string | null,
@@ -66,15 +81,31 @@ export class MachineVault {
   }
 
   /** The first time it also makes the key of this PC. It never looks for other SSH keys. */
-  async save(id: string, machine: SavedMachine): Promise<void> {
-    const key = this.#content.key ?? newKey()
-    await this.#write({ key, machines: { ...this.#content.machines, [id]: machine } })
+  save(id: string, machine: SavedMachine): Promise<void> {
+    return this.#change(({ key, machines }) => ({ key: key ?? newKey(), machines: { ...machines, [id]: machine } }))
   }
 
-  async forget(id: string): Promise<void> {
-    if (!this.get(id)) return
-    const machines = Object.fromEntries(Object.entries(this.#content.machines).filter(([each]) => each !== id))
-    await this.#write({ ...this.#content, machines })
+  /** Changes only these fields, on top of whatever was saved in the meantime. */
+  update(id: string, fields: Partial<SavedMachine>): Promise<void> {
+    return this.#change(({ key, machines }) => {
+      const machine = machines[id]
+      return machine ? { key, machines: { ...machines, [id]: { ...machine, ...fields } } } : null
+    })
+  }
+
+  forget(id: string): Promise<void> {
+    return this.#change(({ key, machines }) =>
+      machines[id] ? { key, machines: Object.fromEntries(Object.entries(machines).filter(([each]) => each !== id)) } : null
+    )
+  }
+
+  #change(make: (content: Content) => Content | null): Promise<void> {
+    const change = this.#last.then(async () => {
+      const content = make(this.#content)
+      if (content) await this.#write(content)
+    })
+    this.#last = change.catch(() => undefined)
+    return change
   }
 
   async #write(content: Content): Promise<void> {

@@ -10,10 +10,12 @@ import {
   machineId,
   machineNameSchema,
   machineReadingSchema,
+  machineGuideSchema,
   machineUserSchema,
+  ownerUserSchema,
   type MachineReading
 } from '../../src/shared/machine'
-import { commandText, installCommand, readScript, uninstallCommand } from '../../src/shared/machineSetup'
+import { commandText, findFingerprint, guideCommand, installCommand, readScript, uninstallCommand } from '../../src/shared/machineSetup'
 import { goodReading } from './sshServer'
 
 const reading = (available: number, used: number): MachineReading =>
@@ -70,8 +72,12 @@ describe('names, addresses and users', () => {
     for (const bad of ['root', "x'; reboot #", 'Shipyard', '-x', '', 'a b', '$(id)'])
       expect(machineUserSchema.safeParse(bad).success).toBe(false)
     expect(
-      commandSchema.safeParse({ type: 'machine/connect', machine: 'vps', address: 'vps', port: 22, user: 'root' }).success
+      commandSchema.safeParse({ type: 'machine/connect', machine: 'vps', address: 'vps', port: 22, user: 'root', owner: 'root' }).success
     ).toBe(false)
+    // Root is refused for the readings, not for the owner. Nothing that could end the command.
+    for (const good of ['root', 'sailor', 'Sea_captain', 'a.b-c']) expect(ownerUserSchema.safeParse(good).success).toBe(true)
+    for (const bad of ['', '-oProxyCommand=x', 'a b', "a'", 'a;b', 'a@b', '$(id)', 'a"b', 'a\nb'])
+      expect(ownerUserSchema.safeParse(bad).success).toBe(false)
   })
 })
 
@@ -113,5 +119,41 @@ describe('the commands for the machine', () => {
     const { status, stderr } = spawnSync(bash, ['-n'], { input: body, encoding: 'utf8' })
     expect(stderr).toBe('')
     expect(status).toBe(0)
+  })
+})
+
+describe('the guide', () => {
+  const setup = { address: 'vps.example.com', port: 22, user: 'shipyard', publicKey: 'ssh-ed25519 AAAAinvented x', owner: 'sailor' }
+
+  it('writes the commands for PowerShell, with the port only when it is not 22', () => {
+    expect(guideCommand('login', setup)).toBe('ssh sailor@vps.example.com')
+    expect(guideCommand('login', { ...setup, port: 2222 })).toBe('ssh -p 2222 sailor@vps.example.com')
+    expect(guideCommand('sudo', setup)).toBe('sudo -v')
+    expect(guideCommand('exit', setup)).toBe('exit')
+    const check = `"sudo grep -riE '^(allow|deny)(users|groups)' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/"`
+    expect(guideCommand('allowed', setup)).toBe(`ssh -t sailor@vps.example.com ${check}`)
+    expect(guideCommand('allowed', { ...setup, port: 2222 })).toBe(`ssh -t -p 2222 sailor@vps.example.com ${check}`)
+    expect(guideCommand('login', { ...setup, owner: null })).toBeNull()
+  })
+
+  it('ends its lines with LF only, and has no tab that a terminal would complete', () => {
+    for (const which of ['install', 'uninstall'] as const) expect(guideCommand(which, setup)).not.toMatch(/[\r\t]/)
+  })
+
+  it('has only its own steps', () => {
+    expect(machineGuideSchema.safeParse({ which: 'install', step: 'fingerprint' }).success).toBe(true)
+    expect(machineGuideSchema.safeParse({ which: 'uninstall', step: 'fingerprint' }).success).toBe(false)
+  })
+
+  it('finds the fingerprint in the pasted result, also when the terminal cut the lines', () => {
+    const mine = `SHA256:${'aB3/'.repeat(10)}xyz`
+    const other = `SHA256:${'Qw+7'.repeat(10)}xyz`
+    const result = (...all: string[]) => `{"version":1}\r\n${all.map((each) => `256 ${each} root@vps (ED25519)`).join('\r\n')}\r\n`
+    expect(findFingerprint(result(other, mine), mine)).toBe('found')
+    expect(findFingerprint(result(other, `${mine.slice(0, 30)}\r\n${mine.slice(30)}`), mine)).toBe('found')
+    expect(findFingerprint(result(other), mine)).toBe('different')
+    expect(findFingerprint(result(`${mine.slice(0, -1)}Z`), mine)).toBe('different')
+    expect(findFingerprint(result(mine.toLowerCase().replace('sha', 'SHA')), mine)).toBe('different')
+    for (const nothing of ['hello', 'SHA256:short', '']) expect(findFingerprint(nothing, mine)).toBe('empty')
   })
 })

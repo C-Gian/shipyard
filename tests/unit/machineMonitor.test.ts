@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -11,6 +11,7 @@ import { goodReading } from './sshServer'
 
 const address = 'vps.example.com'
 const user = 'readings'
+const owner = 'lighthouse'
 const key = Buffer.from('the key of the machine')
 const minute = 60_000
 
@@ -63,7 +64,7 @@ async function after(ms: number, busyPercent: number): Promise<void> {
   await monitor.read('vps-alpha')
 }
 async function connect(): Promise<void> {
-  await monitor.connect('vps-alpha', { address, port: 22, user })
+  await monitor.connect('vps-alpha', { address, port: 22, user, owner })
   await monitor.askKey('vps-alpha')
   await monitor.trust('vps-alpha', fingerprint(key))
 }
@@ -89,35 +90,85 @@ afterEach(() => {
 describe('connecting a machine', () => {
   it('goes one step at a time, and reads nothing before the key is confirmed', async () => {
     expect(monitor.views()).toHaveLength(1)
-    expect(view()).toMatchObject({ step: 'none', setup: null })
-    await monitor.connect('vps-alpha', { address, port: 22, user })
-    expect(view()).toMatchObject({ step: 'install', setup: { user } })
+    expect(view()).toMatchObject({ step: 'none', setup: null, guide: { which: 'install', step: 'data' } })
+    await monitor.connect('vps-alpha', { address, port: 22, user, owner })
+    expect(view()).toMatchObject({ step: 'connecting', guide: { step: 'login' }, setup: { user, owner, address, port: 22 } })
     expect(view().setup?.publicKey).toMatch(/^ssh-ed25519 \S+ shipyard-[0-9a-f]{6}$/)
     await monitor.askKey('vps-alpha')
-    expect(view()).toMatchObject({ step: 'confirm', fingerprint: fingerprint(key) })
+    expect(view()).toMatchObject({ step: 'connecting', fingerprint: fingerprint(key) })
     await monitor.read('vps-alpha')
     expect(reads).toBe(0)
 
     await expect(monitor.trust('vps-alpha', fingerprint(Buffer.from('another')))).rejects.toThrow()
-    expect(view().step).toBe('confirm')
+    expect(view().step).toBe('connecting')
+    await expect(monitor.setGuide('vps-alpha', { which: 'install', step: 'finish' })).rejects.toThrow()
     await monitor.trust('vps-alpha', fingerprint(key))
-    expect(view()).toMatchObject({ step: 'connected', problem: null, processor: 20 })
+    expect(view()).toMatchObject({ step: 'connected', guide: { step: 'finish' }, problem: null, processor: 20 })
     expect(reads).toBe(1)
+  })
+
+  it('takes the guide up again where it was left, also after a restart', async () => {
+    await monitor.connect('vps-alpha', { address, port: 22, user, owner })
+    await monitor.setGuide('vps-alpha', { which: 'install', step: 'result' })
+    vault = new MachineVault(folder, encryption())
+    await vault.open()
+    monitor = newMonitor()
+    expect(view()).toMatchObject({ step: 'connecting', guide: { which: 'install', step: 'result' }, setup: { address, owner } })
+  })
+
+  it('goes back to the details without losing a confirmed key, unless the address is another one', async () => {
+    await connect()
+    await monitor.connect('vps-alpha', { address, port: 22, user, owner: 'captain' })
+    expect(view()).toMatchObject({ step: 'connected', setup: { owner: 'captain' }, fingerprint: fingerprint(key) })
+    await monitor.connect('vps-alpha', { address, port: 2222, user, owner })
+    expect(view()).toMatchObject({ step: 'connecting', fingerprint: null })
+  })
+
+  it('connects nothing when the key does not match, and goes back to the details', async () => {
+    await monitor.connect('vps-alpha', { address, port: 22, user, owner })
+    await monitor.askKey('vps-alpha')
+    await monitor.reject('vps-alpha')
+    expect(view()).toMatchObject({ step: 'connecting', rejected: true, fingerprint: null, guide: { step: 'data' } })
+    await expect(monitor.trust('vps-alpha', fingerprint(key))).rejects.toThrow()
+    expect(reads).toBe(0)
+  })
+
+  it('keeps reading the machines connected with 0.11.0, with nothing to do again', async () => {
+    const old = {
+      key: { private: 'invented', public: 'ssh-ed25519 invented shipyard-000000' },
+      machines: { 'vps-alpha': { address, port: 22, user, hostKey: key.toString('base64') } }
+    }
+    const encrypted = (await encryption().encryptStringAsync(JSON.stringify(old))).toString('base64')
+    writeFileSync(join(folder, 'machines.json'), JSON.stringify({ encrypted }))
+    vault = new MachineVault(folder, encryption())
+    await vault.open()
+    monitor = newMonitor()
+    expect(view()).toMatchObject({ step: 'connected', guide: null })
+    monitor.catchUp()
+    await settle()
+    expect(view()).toMatchObject({ problem: null, processor: 20 })
+    // Only a command to copy needs the user of the owner.
+    await monitor.setGuide('vps-alpha', { which: 'uninstall', step: 'login' })
+    expect(view().setup?.owner).toBeNull()
+    await monitor.setOwner('vps-alpha', owner)
+    expect(view()).toMatchObject({ step: 'connected', setup: { owner } })
   })
 
   it('never writes address, user or private key in clear, nor shows them', async () => {
     await connect()
     expect(readdirSync(folder).sort()).toEqual(['machine-history.json', 'machines.json'])
-    const secrets = [address, user, 'OPENSSH PRIVATE KEY']
+    const secrets = [address, user, owner, 'OPENSSH PRIVATE KEY']
     for (const file of readdirSync(folder))
       for (const secret of secrets) {
         const text = readFileSync(join(folder, file), 'utf8')
         expect(text).not.toContain(secret)
         expect(text).not.toContain(Buffer.from(secret).toString('base64'))
       }
+    expect(JSON.stringify(monitor.views())).not.toContain('PRIVATE KEY')
+    // The commands of the guide need the address. Once it is closed, nobody does.
+    await monitor.setGuide('vps-alpha', null)
     const shown = JSON.stringify(monitor.views())
-    expect(shown).not.toContain(address)
-    expect(shown).not.toContain('PRIVATE KEY')
+    for (const secret of [address, user, owner]) expect(shown).not.toContain(secret)
   })
 
   it('finds machine and key again the next time, and the same key serves every machine', async () => {
@@ -129,14 +180,14 @@ describe('connecting a machine', () => {
     monitor = newMonitor()
     expect(view().step).toBe('connected')
     expect(view().hours.at(-1)?.memory).toBe(50)
-    await vault.save('vps-beta', { address, port: 22, user, hostKey: null })
+    await vault.save('vps-beta', { address, port: 22, user, owner, hostKey: null, suspended: false, guide: null })
     expect(vault.publicKey).toBe(first)
   })
 
   it('saves nothing when Windows cannot encrypt', async () => {
     vault = new MachineVault(folder, encryption(false))
     monitor = newMonitor()
-    await expect(monitor.connect('vps-alpha', { address, port: 22, user })).rejects.toBeInstanceOf(NoEncryptionError)
+    await expect(monitor.connect('vps-alpha', { address, port: 22, user, owner })).rejects.toBeInstanceOf(NoEncryptionError)
     expect(existsSync(join(folder, 'machines.json'))).toBe(false)
     expect(view().step).toBe('none')
   })
@@ -194,6 +245,49 @@ describe('reading a machine', () => {
     }
   })
 
+  it('stops by itself when the key is refused, also after a restart, until the owner tries again', async () => {
+    await monitor.setGuide('vps-alpha', null)
+    const pass = async (): Promise<void> => {
+      clock += 10 * minute
+      monitor.catchUp()
+      await settle()
+    }
+    answer = () => Promise.reject(new MachineError('refused'))
+    await pass()
+    expect(reads).toBe(2)
+    expect(view()).toMatchObject({ step: 'connected', problem: 'refused', setup: { address, owner } })
+    monitor.watch('vps-alpha')
+    await pass()
+    expect(reads).toBe(2)
+
+    vault = new MachineVault(folder, encryption())
+    await vault.open()
+    monitor = newMonitor()
+    expect(view().problem).toBe('refused')
+    await pass()
+    expect(reads).toBe(2)
+
+    // Once for each "Try again".
+    await monitor.read('vps-alpha')
+    await pass()
+    expect(reads).toBe(3)
+    answer = () => Promise.resolve(JSON.stringify(goodReading))
+    await monitor.read('vps-alpha')
+    expect(view()).toMatchObject({ problem: null, setup: null })
+    await pass()
+    expect(reads).toBe(5)
+  })
+
+  it('does not stop when the machine is only silent', async () => {
+    answer = () => Promise.reject(new MachineError('unreachable'))
+    for (let time = 0; time < 2; time++) {
+      clock += 5 * minute
+      monitor.catchUp()
+      await settle()
+    }
+    expect(reads).toBe(3)
+  })
+
   it('stops for good when the machine shows another key, until the new one is confirmed', async () => {
     answer = () => Promise.reject(new MachineError('changed'))
     await after(30_000, 10)
@@ -204,7 +298,7 @@ describe('reading a machine', () => {
 
     answer = () => Promise.resolve(JSON.stringify(goodReading))
     await monitor.askKey('vps-alpha')
-    expect(view().step).toBe('confirm')
+    expect(view()).toMatchObject({ step: 'changed', fingerprint: fingerprint(key) })
     await monitor.trust('vps-alpha', fingerprint(key))
     expect(view()).toMatchObject({ step: 'connected', alerts: [] })
   })

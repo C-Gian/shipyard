@@ -174,12 +174,6 @@
     gap: 8px;
     font-size: 14px;
   }
-  .machine-steps .address {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-  .machine-steps .address > :first-child {
-    grid-column: 1 / -1;
-  }
   .machine .percent {
     font-size: 32px;
     line-height: 40px;
@@ -189,20 +183,68 @@
   }
 }
 
-.machine-steps {
+.machine-links {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+
+/* The guide: one step on two columns, the list of the steps on the third. */
+.guide {
   display: grid;
   flex: none;
-  gap: 24px;
+  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px var(--gap);
   margin-top: calc(var(--block) * 0.75);
 }
-.machine-steps .address {
+.guide-step {
   display: grid;
-  max-width: 960px;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 2fr);
-  gap: 16px;
+  min-width: 0;
+  grid-column: span 2;
+  gap: 24px;
 }
-.machine-steps.connection {
-  margin-top: 24px;
+.guide-list li button {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  align-items: center;
+  gap: 16px;
+  color: var(--color-ink);
+  text-align: left;
+}
+.guide-list li button:disabled {
+  color: var(--color-dim);
+}
+.guide-list li button:enabled:not([aria-current]):hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-control);
+  text-underline-offset: 4px;
+}
+.guide-list .number {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--color-control);
+  border-radius: 50%;
+}
+.guide-list .number.done {
+  border-color: transparent;
+  background: var(--color-raised);
+}
+.guide-list [aria-current] .number {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+.guide .address {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
 }
 .fingerprint {
   font-size: 20px;
@@ -210,32 +252,106 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
-.command li {
+
+.command {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 8px var(--gap);
-  padding: 8px 0;
+  min-width: 0;
+  gap: 16px;
 }
 .command pre {
-  padding: 8px 16px;
-  border-radius: 4px;
+  overflow: auto;
+  max-height: 176px;
+  padding: 12px 16px;
+  border-radius: 8px;
   background: var(--color-surface);
   color: var(--color-text);
-  font: 14px/24px var(--font-sans);
+  font: 16px/24px var(--font-sans);
   overflow-wrap: anywhere;
   user-select: text;
   white-space: pre-wrap;
 }
-.command p {
-  max-width: 64ch;
+.command .see {
+  max-width: 80ch;
+}
+.command li {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px 24px;
+  padding: 8px 0;
+}
+.command li pre {
+  max-height: none;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.command li p {
   padding: 8px 0;
   color: var(--color-dim);
 }
+
+.refused {
+  display: grid;
+  max-width: 1100px;
+  flex: none;
+  gap: 16px;
+}
+.main > .refused {
+  margin-top: 24px;
+}
+.refused h3 {
+  margin-top: 8px;
+  font-size: 20px;
+  line-height: 32px;
+}
+.refused ul {
+  display: grid;
+  max-width: 80ch;
+  gap: 8px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.refused > p {
+  max-width: 80ch;
+}
+
 @media (max-width: 1100px) {
+  /* Only the numbers, above the step. */
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .guide-step {
+    grid-column: auto;
+    gap: 16px;
+  }
+  .guide-list {
+    order: -1;
+  }
+  .guide-list ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .guide-list li button {
+    gap: 8px;
+  }
+  .guide-list li button:not([aria-current]) {
+    font-size: 0;
+  }
+  .guide-list .number {
+    font-size: 16px;
+  }
+  .guide .address {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .guide .address > :first-child {
+    grid-column: 1 / -1;
+  }
   .command li {
     grid-template-columns: minmax(0, 1fr);
   }
-  .command p {
+  .command li p {
     order: -1;
     padding: 0;
   }

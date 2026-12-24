@@ -8,6 +8,7 @@ import {
   machineLimits,
   machineReadingSchema,
   memoryUsedPercent,
+  type MachineGuide,
   type MachineHour,
   type MachineReading,
   type MachineView
@@ -51,6 +52,8 @@ export interface MachineStatus {
   changed: boolean
   /** A key waiting for the owner. */
   shown: Buffer | null
+  /** The owner said it was not the right one. */
+  rejected: boolean
   running: Promise<void> | null
 }
 
@@ -69,6 +72,7 @@ const newStatus = (): MachineStatus => ({
   busySince: null,
   changed: false,
   shown: null,
+  rejected: false,
   running: null
 })
 
@@ -143,17 +147,14 @@ export class MachineMonitor {
     const { vault } = this.#parts
     const saved = vault.get(id)
     const status = this.#of(id)
-    const { reading, readAt, busySince, changed, shown } = status
+    const { reading, readAt, busySince, changed, shown, rejected } = status
     const now = this.#now()
-    const step = !saved
-      ? 'none'
-      : shown
-        ? 'confirm'
-        : changed
-          ? 'changed'
-          : saved.hostKey === null
-            ? 'install'
-            : 'connected'
+    const step = !saved ? 'none' : changed ? 'changed' : saved.hostKey === null ? 'connecting' : 'connected'
+    const guide: MachineGuide | null = !saved
+      ? { which: 'install', step: 'data' }
+      : (saved.guide ?? (step === 'connecting' ? { which: 'install', step: 'login' } : null))
+    const problem = saved?.suspended ? 'refused' : status.problem
+    const key = shown ?? (step === 'connected' && saved?.hostKey ? Buffer.from(saved.hostKey, 'base64') : null)
     // One missed round does not take a warning away. An old reading warns about nothing.
     const fresh = reading !== null && readAt !== null && now - readAt < 2 * restMs + minute
     const busy = busySince !== null && readAt !== null && readAt - busySince >= 5 * minute - slack
@@ -161,10 +162,15 @@ export class MachineMonitor {
       id,
       name,
       step,
-      setup: saved && vault.publicKey !== null ? { user: saved.user, publicKey: vault.publicKey } : null,
-      fingerprint: shown ? fingerprint(shown) : null,
+      guide,
+      setup:
+        saved && vault.publicKey !== null && (guide !== null || problem === 'refused')
+          ? { address: saved.address, port: saved.port, user: saved.user, owner: saved.owner, publicKey: vault.publicKey }
+          : null,
+      fingerprint: guide && key ? fingerprint(key) : null,
+      rejected,
       busy: status.running !== null,
-      problem: status.problem,
+      problem,
       reading,
       readAt: readAt === null ? null : new Date(readAt).toISOString(),
       processor: status.processor,
@@ -201,24 +207,57 @@ export class MachineMonitor {
   }
 
   /** Nothing is contacted yet: first the command has to be run there. */
-  async connect(name: string, to: Omit<SavedMachine, 'hostKey'>): Promise<void> {
+  async connect(name: string, to: Pick<SavedMachine, 'address' | 'port' | 'user' | 'owner'>): Promise<void> {
     const id = machineId(name)
-    await this.#parts.vault.save(id, { ...to, hostKey: null })
+    const { vault } = this.#parts
+    const guide: MachineGuide = { which: 'install', step: 'login' }
+    const saved = vault.get(id)
+    if (saved && samePlace(saved, to)) {
+      // The guide only went back to look: a key already confirmed is still the right one.
+      await vault.update(id, { user: to.user, owner: to.owner, guide })
+      this.#of(id).rejected = false
+      return
+    }
+    await vault.save(id, { ...to, hostKey: null, suspended: false, guide })
     this.#status.set(id, newStatus())
+  }
+
+  async setOwner(name: string, owner: string): Promise<void> {
+    await this.#parts.vault.update(this.#known(name).id, { owner })
+  }
+
+  async setGuide(name: string, guide: MachineGuide | null): Promise<void> {
+    const { id, saved } = this.#known(name)
+    // The last step reads: it needs a confirmed key.
+    if (guide?.which === 'install' && guide.step === 'finish' && saved.hostKey === null) throw new DataError('conflict')
+    await this.#parts.vault.update(id, { guide })
+  }
+
+  /** Not its key: nothing was sent, and nothing is connected. */
+  async reject(name: string): Promise<void> {
+    const { id, saved, status } = this.#known(name)
+    status.shown = null
+    status.rejected = true
+    await this.#parts.vault.update(id, { guide: saved.hostKey === null ? { which: 'install', step: 'data' } : null })
   }
 
   async askKey(name: string): Promise<void> {
     const { id, saved } = this.#known(name)
     const key = await this.#parts.link.hostKey(this.#target(saved), this.#stop.signal)
     // Forgotten or moved in the meantime.
-    if (this.#parts.vault.get(id) === saved) this.#of(id).shown = key
+    const current = this.#parts.vault.get(id)
+    if (current && samePlace(current, saved)) this.#of(id).shown = key
   }
 
   async trust(name: string, confirmed: string): Promise<void> {
-    const { id, saved, status } = this.#known(name)
+    const { id, status } = this.#known(name)
     // Exactly the key that was on screen, not one that came later.
     if (!status.shown || fingerprint(status.shown) !== confirmed) throw new DataError('conflict')
-    await this.#parts.vault.save(id, { ...saved, hostKey: status.shown.toString('base64') })
+    await this.#parts.vault.update(id, {
+      hostKey: status.shown.toString('base64'),
+      suspended: false,
+      guide: { which: 'install', step: 'finish' }
+    })
     this.#status.set(id, newStatus())
     await this.read(name)
   }
@@ -236,12 +275,16 @@ export class MachineMonitor {
     this.catchUp()
   }
 
-  /** Reads what is due: every 30 seconds the one on screen, every 5 minutes the others. */
+  /**
+   * Reads what is due: every 30 seconds the one on screen, every 5 minutes the others.
+   * Never one that refused the key: trying on and on looks like an attack to the machine.
+   */
   catchUp(): void {
     if (this.#stop.signal.aborted || !this.#parts.isOnline()) return
     const now = this.#now()
     for (const [id, name] of this.#named()) {
-      const { triedAt } = this.#of(id)
+      const { triedAt, problem } = this.#of(id)
+      if (problem === 'refused' || this.#parts.vault.get(id)?.suspended) continue
       const every = id === this.#watched ? tickMs : restMs
       if (triedAt === null || now - triedAt >= every - slack) void this.read(name)
     }
@@ -271,6 +314,7 @@ export class MachineMonitor {
       if (this.#status.get(id) !== status) return
       this.#record(id, status, reading)
       status.problem = null
+      await this.#suspend(id, false)
     } catch (error) {
       if (this.#stop.signal.aborted) return
       if (error instanceof MachineError && error.code === 'changed') {
@@ -278,7 +322,14 @@ export class MachineMonitor {
         return
       }
       status.problem = error instanceof MachineError && error.code !== 'changed' ? error.code : 'unreachable'
+      if (this.#status.get(id) === status) await this.#suspend(id, status.problem === 'refused')
     }
+  }
+
+  async #suspend(id: string, suspended: boolean): Promise<void> {
+    if ((this.#parts.vault.get(id)?.suspended ?? false) === suspended) return
+    // If it cannot be saved, it still holds until Shipyard is closed.
+    await this.#parts.vault.update(id, { suspended }).catch(() => undefined)
   }
 
   #record(id: string, status: MachineStatus, reading: MachineReading): void {
@@ -316,6 +367,9 @@ export class MachineMonitor {
     if (this.#path !== null) writeJson(this.#path, this.#history)
   }
 }
+
+const samePlace = (a: Pick<SavedMachine, 'address' | 'port'>, b: Pick<SavedMachine, 'address' | 'port'>): boolean =>
+  a.address === b.address && a.port === b.port
 
 function hourOf(time: number): string {
   return new Date(Math.floor(time / hour) * hour).toISOString()

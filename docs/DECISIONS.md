@@ -63,7 +63,7 @@ Choices made while building Shipyard without asking the owner, as they requested
 
 Older lines about servers, filters, counters, the list of repositories and the size of the window no longer apply.
 
-- **The credit warning turns red 7 days before,** as in the new design. It was 14: **Review.**
+- **The credit warning turns red 7 days before,** as in the new design. It was 14.
 - **No filters or counters:** the new design has only the search, which also finds types, statuses and costs. The list is already grouped by status.
 - **An old server waiting for a project still counts in Credit,** as "Not assigned". Otherwise the credit would look larger than it is.
 - **Migrated costs are "Paid from credit",** as they were before. Those that are not have to be changed by hand.
@@ -88,6 +88,16 @@ Older lines about servers, filters, counters, the list of repositories and the s
 - **After a changed key nothing is retried** until the owner asks to see the new one.
 - **The user has `/bin/sh` as its shell:** the forced command needs one. The key can never reach it.
 - **The proof of what the key cannot do runs on GitHub Actions,** not on the owner's PC, which has no Docker or WSL.
+
+## Version 0.11.1: the guide
+
+- **The credit warning at 30 and 7 days was confirmed by the owner.** It is no longer to review.
+- **The interface sees address and users while a guide is open.** Before, it never did. Commands to copy cannot be shown without them; once the guide is closed they stay in the main process.
+- **"Try again" is one try.** If the machine refuses again, the pause goes on. If it does not answer at all, the usual readings start again: silence is not a refusal.
+- **"It doesn't match" keeps what was written,** to check the address. A key already confirmed before is never replaced.
+- **A pasted result is compared on screen and thrown away.** If it does not match, "It matches" cannot be pressed.
+- **After the undo command a machine can also be disconnected here only,** for a VPS that no longer exists.
+- **The user for the readings must be different from the owner's own.**
 
 ## Checks
 

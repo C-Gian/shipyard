@@ -521,8 +521,7 @@
     "noReadings": "There are no readings yet.",
     "problem": {
       "unreachable": "{{name}} didn’t answer. The project may be working all the same.",
-      "refused": "{{name}} answered but refused the key of this PC. Run the install command again.",
-      "invalid": "{{name}} answered something Shipyard doesn’t understand. Run the install command again."
+      "invalid": "{{name}} answered something Shipyard doesn’t understand. Use “Install again”."
     },
     "alert": {
       "memoryAmber": "Memory is almost full",
@@ -537,31 +536,19 @@
       "identityWhy": "Shipyard stopped reading {{name}} until you check it."
     },
     "connection": "Connection",
-    "connect": "Connect {{name}}",
     "disconnect": "Disconnect from this PC",
-    "copy": "Copy the command",
+    "copy": "Copy",
     "copied": "Copied",
     "address": "Address",
-    "addressHelp": "Name or IP address. It stays encrypted on this PC.",
-    "addressWrong": "Write only a name or an IP address, for example vps.example.com",
+    "addressHelp": "The part after @ in your ssh command. It stays encrypted on this PC.",
+    "addressWrong": "Only the part after @, for example vps.example.com",
     "port": "SSH port",
     "portWrong": "A number up to 65535.",
     "user": "User for the readings",
-    "userHelp": "A new user, only for this. Never your own.",
+    "userHelp": "A new user that the install command creates only for this. You don’t need to change it.",
     "userWrong": "Small letters, digits and hyphens. Not root.",
-    "none": {
-      "title": "Not connected yet",
-      "text": "To read memory, disk and processor of {{name}}, Shipyard needs a way in that can only read. This PC makes a key of its own: no password, and none of your SSH keys."
-    },
-    "install": {
-      "title": "Run this once on {{name}}",
-      "text": "Open {{name}} as you always do, with a user that has sudo, and paste the command. Shipyard never runs it for you. It can be run again without harm.",
-      "done": "I ran it: show me its key",
-      "asking": "Asking the machine…",
-      "back": "Change the address",
-      "show": "Install command",
-      "again": "Run it again to repair the reading. From another PC, use the command shown there: each PC adds its own key.",
-      "step": {
+    "why": {
+      "install": {
         "start": "Everything down to the last line runs as administrator, in one go.",
         "names": "Stops at the first error. The user for the readings, the public key of this PC and the two folders used. A public key can be shown to anyone.",
         "guard": "If that user already exists and isn’t the one made by Shipyard, it stops without touching anything.",
@@ -574,28 +561,125 @@
         "try": "Tries the program as the new user: you should see one line that starts with {\"version\":1.",
         "fingerprints": "Prints the fingerprints of the machine. Keep them on screen: you need them in the next step.",
         "end": "The end of the command."
-      }
-    },
-    "uninstall": {
-      "show": "Undo everything",
-      "again": "Run it on the machine to take away all that was installed, for every PC. Then disconnect it here.",
-      "step": {
+      },
+      "uninstall": {
         "start": "Everything down to the last line runs as administrator.",
         "names": "The same user and folders of the install command.",
         "removeUser": "Removes the user, only if it is the one made by Shipyard.",
         "removeFiles": "Removes the program and the keys. Nothing else was added.",
-        "end": "The end of the command."
+        "end": "The end of the command.",
+        "check": "Checks that nothing is left, and says it."
       }
+    },
+    "back": "Back",
+    "next": "Next",
+    "close": "Close the guide",
+    "onlyHere": "Disconnect only this PC",
+    "onlyHereHelp": "For a machine that no longer exists: nothing is removed from it.",
+    "paused": "Readings paused",
+    "tryAgain": "Try again",
+    "trying": "Trying…",
+    "command": "Command",
+    "what": "What does this do?",
+    "see": "What you should see:",
+    "where": {
+      "pc": "In PowerShell, on this PC. Paste it and press Enter.",
+      "vps": "On the VPS, in the same window. Paste it and press Enter."
+    },
+    "steps": "Steps of the guide",
+    "step": {
+      "data": "Details",
+      "login": "Sign in to the VPS",
+      "sudo": "Get ready for sudo",
+      "install": "Install",
+      "uninstall": "Remove",
+      "result": "Check the result",
+      "fingerprint": "Compare the fingerprint",
+      "finish": "Sign out"
+    },
+    "portHelp": "22, unless you use -p.",
+    "owner": "Your SSH user",
+    "ownerHelp": "The part before @: the user you sign in with. It is only used to write the commands, and stays encrypted on this PC.",
+    "ownerWrong": "Only the part before @: letters, digits, dots and hyphens.",
+    "ownerSave": "Save",
+    "advanced": "Advanced options",
+    "userSame": "It must be different from your own user.",
+    "none": {
+      "title": "Not connected yet",
+      "text": "Shipyard needs its own way into {{name}}, which can only read. This guide gives you the commands one at a time, and you run them in PowerShell. Nothing is connected until you confirm at step 5."
+    },
+    "rejected": {
+      "title": "Connection cancelled",
+      "text": "The fingerprint wasn’t the right one, so Shipyard didn’t sign in to {{name}}. Check address and port. If they are right, something else may be answering in its place: try from another network, and don’t confirm until it matches."
+    },
+    "login": {
+      "title": "Sign in to the VPS",
+      "install": "Open PowerShell and sign in to {{name}} the way you always do. Keep that window open until the end.",
+      "uninstall": "To remove Shipyard from {{name}}, open PowerShell and sign in the way you always do. Keep that window open until the end.",
+      "see": "the start of the line changes. Before it was PS C:\\>, now it’s something like {{owner}}@vps:~$. From there on, you are inside the VPS."
+    },
+    "sudo": {
+      "title": "Get ready for sudo",
+      "text": "It asks for your password now, so that the next command isn’t interrupted. While you type it, nothing appears, not even dots: it’s normal. Type it and press Enter.",
+      "see": "the VPS line again, with no error. If it says that you are not in the sudoers file, sign in with a user that is."
+    },
+    "install": {
+      "title": "Install the reading",
+      "text": "It is long, but you paste it all at once. If PowerShell warns about several lines, go on. It can be run again without harm.",
+      "see": "within seconds, one line that starts with {\"version\":1 and some with SHA256:.",
+      "open": "Install again"
+    },
+    "uninstall": {
+      "title": "Remove Shipyard",
+      "text": "It is one paste. It removes the user “{{user}}”, its keys and its program, for all your PCs.",
+      "see": "“{{line}}”",
+      "open": "Undo everything"
+    },
+    "result": {
+      "title": "Do you see lines like these?",
+      "text": "The numbers will be different. What matters is one line that starts with {\"version\":1 and at least one with SHA256:.",
+      "example": "Example, invented",
+      "yes": "I see these lines",
+      "wrong": "If you see an error instead, go back and run the command again. If it says that the user {{user}} already exists, go back to Details and choose another one in the advanced options."
     },
     "confirm": {
       "title": "Is this {{name}}?",
-      "text": "The machine showed this fingerprint. Compare it with the ones printed by the command: one of them must be exactly the same.",
-      "yes": "It’s the same: connect",
-      "no": "If it isn’t there, don’t connect: something else is answering in its place."
+      "text": "{{name}} showed Shipyard this fingerprint. Look for it among the SHA256: lines of step 4: one must be exactly the same, down to the last character.",
+      "already": "You already confirmed this fingerprint: there is nothing to compare again.",
+      "asking": "Asking the machine…",
+      "show": "Show the fingerprint",
+      "yes": "It matches",
+      "no": "It doesn’t match",
+      "paste": "Or paste the result here (optional)",
+      "pasteHelp": "Shipyard looks for it in your place. What you paste isn’t saved or sent.",
+      "found": "It matches: one of these lines is identical.",
+      "different": "It doesn’t match: none of these fingerprints is the same.",
+      "empty": "There is no whole SHA256: line in here. Copy all the result of step 3."
+    },
+    "finish": {
+      "install": "Sign out of the VPS",
+      "installText": "You no longer need that window. Meanwhile, Shipyard reads {{name}} for the first time.",
+      "uninstall": "Sign out of the VPS",
+      "uninstallText": "{{name}} no longer has anything of Shipyard’s. The last thing left is what this PC knows about it.",
+      "see": "“logout” or “Connection closed”, then PS C:\\> again.",
+      "reading": "Reading {{name}} for the first time…",
+      "read": "First reading received: {{available}} of memory available of {{total}}.",
+      "done": "Done",
+      "others": "Your other PCs can’t read {{name}} any more either: disconnect it there too."
+    },
+    "refused": {
+      "title": "The key was refused",
+      "short": "{{name}} refused the key of this PC. The project may be working all the same.",
+      "text": "Automatic readings of {{name}} are paused, even if you restart Shipyard. They start again when you press “Try again”.",
+      "check": "If it keeps refusing",
+      "see": "one line for each rule, or nothing at all. It only reads: it changes nothing.",
+      "allowed": "If AllowUsers appears, only the users on that line can sign in, and “{{user}}” is missing. The same goes for AllowGroups. With DenyUsers or DenyGroups, it is there and shouldn’t be.",
+      "nothing": "If nothing appears, that isn’t the reason: use “Install again” and repeat the guide.",
+      "careful": "Shipyard never changes the SSH settings: you do. It’s a delicate change, and a mistake can lock you out of the VPS. Keep a second ssh session open until you have signed in again from a new window."
     },
     "changed": {
       "text": "{{name}} no longer shows the key you confirmed, so Shipyard stopped before signing in. It’s normal if you reinstalled it. If you didn’t, find out why first.",
-      "show": "Show the new key"
+      "show": "Connect it again"
     }
   }
 }

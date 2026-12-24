@@ -56,13 +56,14 @@ Tokens are encrypted with your Windows account, stay on that PC and are never sh
 For projects on a Linux VPS. Made for Ubuntu 24.04.
 
 1. In **Edit project > Machine** choose *A new one* and give it a name. Other projects on the same VPS then choose that name.
-2. In the **Machine** view write its address. It stays encrypted on that PC.
-3. Copy the command, open the VPS as you always do and paste it. Shipyard explains every part, and never runs it for you.
-4. Compare the fingerprint that Shipyard shows with the ones the command printed, and connect.
+2. The **Machine** view guides you step by step: you copy each command into PowerShell, and it says what you should see. You need the `ssh user@address` you already use, and a user with sudo.
+3. Compare the fingerprint, or paste the result and let Shipyard compare it.
+
+Shipyard never runs a command for you, and never signs in with your user. If the machine refuses its key, it stops trying until you press **Try again**, and shows what to check.
 
 The command creates a user without password or sudo, and a key that can only start one script that reads. It cannot open a terminal, run other commands, copy files or open tunnels: [these tests](tests/linux/machine.test.ts) try it on a real Ubuntu at every change. **Undo everything**, in the same view, shows the command that takes it all away.
 
-Each PC has its own key: on the second one, repeat steps 2 to 4.
+Each PC has its own key: on the second one, repeat steps 2 and 3.
 
 ### Where things are
 

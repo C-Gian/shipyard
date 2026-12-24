@@ -3,7 +3,7 @@ import type { Command, CommandError, CostInput } from '../shared/commands'
 import { corrected, creditView, ownedCosts, toppedUp, type OwnedCost } from '../shared/credit'
 import { channels, type CommandResult } from '../shared/ipc'
 import { machineId } from '../shared/machine'
-import { commandText, installCommand, uninstallCommand } from '../shared/machineSetup'
+import { guideCommand } from '../shared/machineSetup'
 import { newId, schemaVersions, type Cost, type Project } from '../shared/model'
 import { localDate } from '../shared/plainDate'
 import type { AppState, WindowState } from '../shared/state'
@@ -227,19 +227,25 @@ export class Shipyard {
       }
 
       case 'machine/connect': {
-        const { address, port, user } = command
-        await workspace.machines.connect(command.machine, { address, port, user })
+        const { address, port, user, owner } = command
+        await workspace.machines.connect(command.machine, { address, port, user, owner })
         return
       }
+      case 'machine/owner':
+        await workspace.machines.setOwner(command.machine, command.owner)
+        return
+      case 'machine/guide':
+        await workspace.machines.setGuide(command.machine, command.guide)
+        return
+      case 'machine/reject':
+        await workspace.machines.reject(command.machine)
+        return
       case 'machine/copy': {
         const id = machineId(command.machine)
         const setup = workspace.machines.views().find((machine) => machine.id === id)?.setup
-        if (!setup) throw new DataError('not-found')
-        await clipboard.writeText(
-          commandText(
-            command.which === 'install' ? installCommand(setup.user, setup.publicKey) : uninstallCommand(setup.user)
-          )
-        )
+        const text = setup ? guideCommand(command.which, setup) : null
+        if (text === null) throw new DataError('not-found')
+        await clipboard.writeText(text)
         return
       }
       case 'machine/ask-key':

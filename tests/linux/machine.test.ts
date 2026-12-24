@@ -3,10 +3,10 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { fingerprint, sshLink, type Target } from '../../src/main/machines/sshLink'
 import { machineReadingSchema } from '../../src/shared/machine'
-import { commandText, installCommand, uninstallCommand } from '../../src/shared/machineSetup'
+import { commandText, guideCommand, installCommand, removedLine, uninstallCommand } from '../../src/shared/machineSetup'
 import { newKeys } from '../unit/sshServer'
 
 // It creates a user and needs sudo: never on a computer that somebody uses.
@@ -136,7 +136,46 @@ describe('the key of Shipyard on a real Ubuntu', () => {
   })
 })
 
+describe('when the SSH settings let in only some users', () => {
+  const rule = '/etc/ssh/sshd_config.d/99-shipyard-test.conf'
+  const allow = (users: string) => shell(`echo 'AllowUsers ${users}' | sudo tee ${rule} && sudo sshd -t && sudo systemctl restart ssh`)
+  const setup = { address: '127.0.0.1', port: 22, user, publicKey: '', owner: 'sailor' }
+  // What the owner runs over ssh, without the ssh.
+  const check = /"(.+)"$/.exec(guideCommand('allowed', setup) ?? '')?.[1] ?? 'false'
+  afterAll(() => {
+    shell(`sudo rm -f ${rule} && sudo systemctl restart ssh`)
+  })
+
+  it('the key is refused, the check says why, and the key works once the user is there', async () => {
+    const hostKey = await sshLink.hostKey(target, never)
+    expect(shell(check).stdout).not.toContain('AllowUsers')
+    expect(allow('sailor').status).toBe(0)
+    await expect(sshLink.read(target, hostKey, never)).rejects.toMatchObject({ code: 'refused' })
+    expect(shell(check).stdout).toContain(`${rule}:AllowUsers sailor`)
+    expect(allow(`sailor ${user}`).status).toBe(0)
+    expect(isReading(await sshLink.read(target, hostKey, never))).toBe(true)
+  })
+})
+
+/** Pasted in a real terminal, as the guide asks: the shell reads the keys one by one. */
+const paste = (text: string) =>
+  spawnSync('script', ['-qec', 'bash --norc -i', '/dev/null'], {
+    encoding: 'utf8',
+    input: `${text}exit\n`,
+    timeout: 20_000,
+    env: { ...process.env, TERM: 'xterm' }
+  })
+
 describe('the command', () => {
+  it('works pasted in a terminal, for installing and for undoing', () => {
+    expect(paste(commandText(uninstallCommand(user))).stdout).toContain(`\n${removedLine}`)
+    expect(shell(`id ${user}`).status).not.toBe(0)
+    const { stdout } = paste(commandText(installCommand(user, publicKey(firstPc, 'first'))))
+    expect(stdout).toMatch(/\n\{"version":1,.*\}\r?\n/)
+    expect(stdout).toMatch(/\n\d+ SHA256:/)
+    expect(isReading(ssh([]).stdout)).toBe(true)
+  })
+
   it('can run again, and another PC adds its key beside the first', async () => {
     expect(install().status).toBe(0)
     expect(install(secondPc, 'second').status).toBe(0)
@@ -165,7 +204,7 @@ describe('the command', () => {
   })
 
   it('can be undone, twice, and then the key opens nothing', () => {
-    for (let time = 0; time < 2; time++) expect(uninstall().status).toBe(0)
+    for (let time = 0; time < 2; time++) expect(uninstall()).toMatchObject({ status: 0, stdout: `${removedLine}\n` })
     expect(shell(`id ${user}`).status).not.toBe(0)
     for (const path of ['/usr/local/lib/shipyard-monitor', '/var/lib/shipyard-monitor'])
       expect(shell(`test -e ${path}`).status).not.toBe(0)

@@ -46,6 +46,13 @@ for (const language of ['English', 'Italiano']) {
       await page.getByRole('button', { name: /^(Machine|Macchina)$/ }).last().click()
       await check(`machine of ${project}`)
     }
+    await page.getByRole('textbox', { name: /^(Address|Indirizzo)$/ }).fill('vps.example.com')
+    await page.getByRole('textbox', { name: /^(Your SSH user|Il tuo utente SSH)$/ }).fill('sailor')
+    for (const [step, next] of [/^(Next|Avanti)$/, /^(Next|Avanti)$/, /^(Next|Avanti)$/, /^(Next|Avanti)$/, /^(I see these lines|Vedo queste righe)$/].entries()) {
+      await page.getByRole('button', { name: next }).click()
+      await page.locator('[aria-current="step"]').getByText(String(step + 1)).waitFor()
+      if (step >= 2) await check(`step ${step + 1}`)
+    }
     await page.getByRole('button', { name: /^(Edit project|Modifica progetto)$/ }).click()
     await check('form')
   })

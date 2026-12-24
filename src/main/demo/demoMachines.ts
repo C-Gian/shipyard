@@ -79,11 +79,20 @@ export function demoMachines(scenario: DemoScenario, now: () => Date): Pick<Mach
   const seed: MachineSeed = { history: {}, status: {} }
   const saved: Record<string, SavedMachine> = {}
   for (const [id, machine] of Object.entries(machines)) {
-    if (id === 'vps-gamma') continue
-    saved[id] = { address: `${id}.example.com`, port: 22, user: 'shipyard', hostKey: hostKey(id).toString('base64') }
+    const refused = scenario === 'slow' && id === 'vps-gamma'
+    if (id === 'vps-gamma' && !refused) continue
+    saved[id] = {
+      address: `${id}.example.com`,
+      port: 22,
+      user: 'shipyard',
+      owner: 'sailor',
+      hostKey: hostKey(id).toString('base64'),
+      suspended: refused,
+      guide: null
+    }
     if (scenario === 'loading') continue
     seed.history[id] = hours(id, machine, time, scenario === 'down' && id === 'vps-beta')
-    const silent = scenario === 'slow' && id === 'vps-beta'
+    const silent = scenario === 'slow' && id !== 'vps-alpha'
     const readAt = time - (silent ? 23 * minute : 8000)
     seed.status[id] = {
       reading: reading(machine, readAt),
@@ -91,7 +100,7 @@ export function demoMachines(scenario: DemoScenario, now: () => Date): Pick<Mach
       triedAt: time - 8000,
       processor: machine.processor,
       busySince: machine.processor > 90 ? time - 12 * minute : null,
-      problem: silent ? 'unreachable' : null
+      problem: refused ? 'refused' : silent ? 'unreachable' : null
     }
   }
 
@@ -106,6 +115,7 @@ export function demoMachines(scenario: DemoScenario, now: () => Date): Pick<Mach
       read: ({ address }) => {
         if (scenario === 'loading') return new Promise(() => undefined)
         if (scenario === 'slow' && address.startsWith('vps-beta')) return Promise.reject(new MachineError('unreachable'))
+        if (scenario === 'slow' && address.startsWith('vps-gamma')) return Promise.reject(new MachineError('refused'))
         const machine = machines[address.split('.')[0] ?? ''] ?? invented['vps-gamma']
         return machine ? Promise.resolve(JSON.stringify(reading(machine, now().getTime()))) : Promise.reject(new MachineError('invalid'))
       }

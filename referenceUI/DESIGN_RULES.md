@@ -139,7 +139,8 @@ Soglie proposte: lento oltre 800 ms, giù dopo 2 controlli falliti di fila. Tien
 | Lettura fallita | "Machine data unavailable", mai "Down" né rosso, ultimi valori in `muted` |
 | Chiave della macchina cambiata | "The machine's key has changed" in `down`, nessun valore |
 | PC senza rete | "This PC is offline", ultimi valori in `muted` |
-| Macchina non collegata | "Not connected yet", spiegazione e "Connect vps-beta"; poi il comando spiegato e l'impronta da confrontare |
+| Macchina non collegata | "Not connected yet", spiegazione e i dati; poi la guida a passi, uno per schermata: il passo su due colonne, l'elenco numerato sulla terza, sopra il passo fino a 1100 px |
+| Chiave rifiutata | "Machine data unavailable", "Try again", poi il controllo da copiare. Sulla linea "Readings paused" |
 | Caricamento | "–" al posto dei valori, tacche vuote |
 
 **Da dove arrivano i dati.** Il controllo dell'indirizzo dice solo se un progetto risponde: per vedere dentro la macchina serve un accesso in **sola lettura** alla VPS, descritto in `docs/SPEC.md`. Le credenziali stanno cifrate sul PC, mai nel repository.

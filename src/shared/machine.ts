@@ -30,6 +30,34 @@ export const machinePortSchema = z.int().min(1).max(65_535)
 /** It ends up in a command run as administrator: only harmless characters. */
 export const machineUserSchema = z.string().regex(/^[a-z][a-z0-9-]{0,30}$/).refine((name) => name !== 'root')
 export const defaultMachineUser = 'shipyard'
+/** The one the owner signs in with. Shipyard only writes it in the commands it shows: root is fine too. */
+export const ownerUserSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/)
+
+/** The two guides, one step for each screen. Every step but `data` has a number. */
+export const guideSteps = {
+  install: ['data', 'login', 'sudo', 'command', 'result', 'fingerprint', 'finish'],
+  uninstall: ['login', 'sudo', 'command', 'finish']
+} as const
+export type GuideStep = (typeof guideSteps)['install'][number]
+export const machineGuideSchema = z
+  .strictObject({ which: z.enum(['install', 'uninstall']), step: z.enum(guideSteps.install) })
+  .refine(({ which, step }) => stepsOf(which).includes(step))
+export type MachineGuide = z.infer<typeof machineGuideSchema>
+export const stepsOf = (which: keyof typeof guideSteps): readonly GuideStep[] => guideSteps[which]
+
+/** Every command of the guides. The interface shows them, the main process copies them. */
+export const machineCommands = ['login', 'sudo', 'install', 'uninstall', 'exit', 'allowed'] as const
+export type MachineCommand = (typeof machineCommands)[number]
+
+/** What the commands are made of. */
+export interface MachineSetup {
+  address: string
+  port: number
+  user: string
+  publicKey: string
+  /** Null for a machine connected before the guide asked for it. */
+  owner: string | null
+}
 
 const kilobytes = z.number().int().min(0).max(1e13)
 const counter = z.number().min(0).max(1e18)
@@ -91,16 +119,23 @@ export interface MachineView {
   id: string
   name: string
   /**
-   * `none`: not connected on this PC. `install`: the command has to be run on the machine.
-   * `confirm`: is this really its key? `changed`: its key is another one, nothing is read.
+   * `none`: nothing is known on this PC. `connecting`: its key is not confirmed yet.
+   * `changed`: its key is another one, nothing is read.
    */
-  step: 'none' | 'install' | 'confirm' | 'connected' | 'changed'
-  /** What the commands need. The address never comes back to the interface. */
-  setup: { user: string; publicKey: string } | null
-  /** The key the machine showed, waiting for the owner. */
+  step: 'none' | 'connecting' | 'connected' | 'changed'
+  /** The guide on screen, and where it was left. */
+  guide: MachineGuide | null
+  /** Only while a command has to be shown: address and user stay in the main process otherwise. */
+  setup: MachineSetup | null
+  /** The key the machine showed, waiting for the owner, or the one already confirmed. */
   fingerprint: string | null
+  /** The owner said that the key was not the right one. */
+  rejected: boolean
   busy: boolean
-  /** The last attempt failed. It says nothing about the projects. */
+  /**
+   * The last attempt failed. It says nothing about the projects.
+   * After `refused` nothing is tried again until the owner asks.
+   */
   problem: 'unreachable' | 'refused' | 'invalid' | null
   reading: MachineReading | null
   readAt: string | null

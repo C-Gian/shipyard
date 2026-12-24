@@ -35,10 +35,18 @@ for (const scenario of ['down', 'slow', 'offline', 'loading', 'empty']) {
           await page.getByRole('button', { name: 'Machine', exact: true }).last().click()
           found[`machine of ${project}`] = await problems(page)
         }
-        await page.getByRole('textbox', { name: 'Address' }).fill('vps.example.com')
-        await page.keyboard.press('Enter')
-        await page.getByRole('button', { name: 'Copy the command' }).waitFor()
-        found['install command'] = await problems(page)
+        // In "slow" that machine is connected, and refuses the key.
+        if (scenario !== 'slow') {
+          await page.getByRole('textbox', { name: 'Address' }).fill('vps.example.com')
+          await page.getByRole('textbox', { name: 'Your SSH user' }).fill('sailor')
+          for (const [step, next] of ['Next', 'Next', 'Next', 'Next', 'I see these lines', 'It matches'].entries()) {
+            await page.getByRole('button', { name: next, exact: true }).click()
+            await page.locator(`[aria-current="step"]`).getByText(String(step + 1)).waitFor()
+            if (step === 2) await page.getByRole('button', { name: 'What does this do?' }).click()
+            if (step === 4) await page.getByRole('button', { name: 'It matches' }).waitFor()
+            found[`step ${step + 1}`] = await problems(page)
+          }
+        }
         await page.getByRole('button', { name: 'Edit project' }).click()
         found['edit project'] = await problems(page)
       }

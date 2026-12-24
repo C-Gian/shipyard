@@ -1,9 +1,12 @@
 import { z } from 'zod'
 import {
   machineAddressSchema,
+  machineCommands,
+  machineGuideSchema,
   machineNameSchema,
   machinePortSchema,
-  machineUserSchema
+  machineUserSchema,
+  ownerUserSchema
 } from './machine'
 import {
   costSchema,
@@ -53,19 +56,24 @@ export const commandSchema = z.discriminatedUnion('type', [
   /** Gives the cost of a server of version 1 to a project. */
   z.strictObject({ type: z.literal('server/assign'), serverId: idSchema, projectId: idSchema }),
 
-  /** How this PC reaches a machine. Kept encrypted here, and never sent back. */
+  /** How this PC reaches a machine. Kept encrypted here, on this PC only. */
   z.strictObject({
     type: z.literal('machine/connect'),
     machine: machineNameSchema,
     address: machineAddressSchema,
     port: machinePortSchema,
-    user: machineUserSchema
+    user: machineUserSchema,
+    owner: ownerUserSchema
   }),
-  /** Copies one of the two commands that the interface shows. */
+  /** Only for the commands to copy: nothing is connected. */
+  z.strictObject({ type: z.literal('machine/owner'), machine: machineNameSchema, owner: ownerUserSchema }),
+  /** Opens a guide, moves to one of its steps, or closes it. */
+  z.strictObject({ type: z.literal('machine/guide'), machine: machineNameSchema, guide: machineGuideSchema.nullable() }),
+  /** Copies one of the commands that the interface shows. */
   z.strictObject({
     type: z.literal('machine/copy'),
     machine: machineNameSchema,
-    which: z.enum(['install', 'uninstall'])
+    which: z.enum(machineCommands)
   }),
   /** Asks the machine for its key, to show it to the owner. */
   z.strictObject({ type: z.literal('machine/ask-key'), machine: machineNameSchema }),
@@ -75,6 +83,8 @@ export const commandSchema = z.discriminatedUnion('type', [
     machine: machineNameSchema,
     fingerprint: z.string().regex(/^SHA256:[A-Za-z0-9+/]{43}$/)
   }),
+  /** It is not the key of the machine: nothing is connected. */
+  z.strictObject({ type: z.literal('machine/reject'), machine: machineNameSchema }),
   z.strictObject({ type: z.literal('machine/read'), machine: machineNameSchema }),
   z.strictObject({ type: z.literal('machine/forget'), machine: machineNameSchema }),
   /** The one on screen is read more often. */

@@ -43,6 +43,7 @@ function Route({ project }: { project: ProjectView }) {
   const machineDetail = (of: MachineView): string => {
     if (worst) return alertText(worst, of).short
     if (of.step !== 'connected') return t('machine.none.title')
+    if (of.problem === 'refused') return t('machine.paused')
     return t(of.problem !== null ? 'machine.unavailable' : of.reading ? 'machine.fine' : 'line.checking')
   }
   const middle: Stop = signal

@@ -1,4 +1,5 @@
-// The commands that the owner runs once on the machine. Shipyard only shows them.
+// The commands that the owner runs. Shipyard only shows them.
+import type { MachineCommand, MachineSetup } from './machine'
 
 const home = '/var/lib/shipyard-monitor'
 const tool = '/usr/local/lib/shipyard-monitor'
@@ -31,7 +32,7 @@ export const installSteps = [
   'fingerprints',
   'end'
 ] as const
-export const uninstallSteps = ['start', 'names', 'removeUser', 'removeFiles', 'end'] as const
+export const uninstallSteps = ['start', 'names', 'removeUser', 'removeFiles', 'check', 'end'] as const
 
 export interface CommandPart<Step extends string> {
   step: Step
@@ -62,6 +63,9 @@ echo "restrict,command=\\"$tool/read\\" $key" >> "$keys.new"`,
   return installSteps.map((step) => ({ step, code: code[step] }))
 }
 
+/** What the owner looks for at the end. */
+export const removedLine = 'Shipyard was removed from this machine.'
+
 /** Takes away everything the other one added, for every PC. */
 export function uninstallCommand(user: string): CommandPart<(typeof uninstallSteps)[number]>[] {
   const code: Record<(typeof uninstallSteps)[number], string> = {
@@ -72,9 +76,51 @@ export function uninstallCommand(user: string): CommandPart<(typeof uninstallSte
   userdel "$user"
 fi`,
     removeFiles: `rm -rf "$home" "$tool"`,
+    check: `if [ -e "$home" ] || [ -e "$tool" ]; then echo "Something is still there." >&2; else echo "${removedLine}"; fi`,
     end: 'SHIPYARD'
   }
   return uninstallSteps.map((step) => ({ step, code: code[step] }))
 }
 
+/** Always LF: a CR would end up inside the script on the machine. */
 export const commandText = (parts: readonly CommandPart<string>[]): string => `${parts.map(({ code }) => code).join('\n')}\n`
+
+/** What the install command prints at the end, shortened and invented. */
+export const exampleResult = `{"version":1,"cpu":{"total":48210,"idle":45822,…
+256 SHA256:4hTq…v9Lw root@vps (ECDSA)
+256 SHA256:9mBz…c2Rk root@vps (ED25519)
+3072 SHA256:Wp7e…n5Yd root@vps (RSA)`
+
+const ssh = ({ port }: MachineSetup, owner: string, address: string, options = ''): string =>
+  `ssh ${options}${port === 22 ? '' : `-p ${port} `}${owner}@${address}`
+
+/** Null when it needs the user of the owner, and nobody wrote it yet. */
+export function guideCommand(which: MachineCommand, setup: MachineSetup): string | null {
+  const { owner, address, user, publicKey } = setup
+  switch (which) {
+    case 'login':
+      return owner === null ? null : ssh(setup, owner, address)
+    case 'sudo':
+      return 'sudo -v'
+    case 'install':
+      return commandText(installCommand(user, publicKey))
+    case 'uninstall':
+      return commandText(uninstallCommand(user))
+    case 'exit':
+      return 'exit'
+    case 'allowed':
+      // Only reads: who may sign in, if the SSH settings say it.
+      return owner === null
+        ? null
+        : `${ssh(setup, owner, address, '-t ')} "sudo grep -riE '^(allow|deny)(users|groups)' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/"`
+  }
+}
+
+/**
+ * Looks for the fingerprint in what the owner copied from the terminal, which may have cut
+ * the lines. `empty`: there is no fingerprint in there at all.
+ */
+export function findFingerprint(result: string, fingerprint: string): 'found' | 'different' | 'empty' {
+  const all: string[] = result.replace(/\s/g, '').match(/SHA256:[A-Za-z0-9+/]{43}/g) ?? []
+  return all.length === 0 ? 'empty' : all.includes(fingerprint) ? 'found' : 'different'
+}

@@ -521,8 +521,7 @@
     "noReadings": "Non ci sono ancora letture.",
     "problem": {
       "unreachable": "{{name}} non ha risposto. Il progetto potrebbe funzionare lo stesso.",
-      "refused": "{{name}} ha risposto ma ha rifiutato la chiave di questo PC. Esegui di nuovo il comando di installazione.",
-      "invalid": "{{name}} ha risposto qualcosa che Shipyard non capisce. Esegui di nuovo il comando di installazione."
+      "invalid": "{{name}} ha risposto qualcosa che Shipyard non capisce. Usa “Installa di nuovo”."
     },
     "alert": {
       "memoryAmber": "La memoria è quasi piena",
@@ -537,31 +536,19 @@
       "identityWhy": "Shipyard ha smesso di leggere {{name}} finché non controlli."
     },
     "connection": "Collegamento",
-    "connect": "Collega {{name}}",
     "disconnect": "Scollega da questo PC",
-    "copy": "Copia il comando",
+    "copy": "Copia",
     "copied": "Copiato",
     "address": "Indirizzo",
-    "addressHelp": "Nome o indirizzo IP. Resta cifrato su questo PC.",
-    "addressWrong": "Scrivi solo un nome o un indirizzo IP, per esempio vps.example.com",
+    "addressHelp": "La parte dopo @ nel tuo comando ssh. Resta cifrato su questo PC.",
+    "addressWrong": "Solo la parte dopo @, per esempio vps.example.com",
     "port": "Porta SSH",
     "portWrong": "Un numero fino a 65535.",
     "user": "Utente per le letture",
-    "userHelp": "Un utente nuovo, solo per questo. Mai il tuo.",
+    "userHelp": "Un utente nuovo, creato dal comando di installazione solo per questo. Non serve cambiarlo.",
     "userWrong": "Lettere minuscole, cifre e trattini. Non root.",
-    "none": {
-      "title": "Non ancora collegata",
-      "text": "Per leggere memoria, disco e processore di {{name}}, a Shipyard serve un accesso che possa solo leggere. Questo PC crea una chiave tutta sua: nessuna password e nessuna delle tue chiavi SSH."
-    },
-    "install": {
-      "title": "Esegui questo una volta su {{name}}",
-      "text": "Entra in {{name}} come fai di solito, con un utente che ha sudo, e incolla il comando. Shipyard non lo esegue mai al posto tuo. Puoi ripeterlo senza danni.",
-      "done": "L’ho eseguito: mostrami la chiave",
-      "asking": "Chiedo alla macchina…",
-      "back": "Cambia l’indirizzo",
-      "show": "Comando di installazione",
-      "again": "Eseguilo di nuovo per riparare la lettura. Da un altro PC usa il comando mostrato lì: ogni PC aggiunge la sua chiave.",
-      "step": {
+    "why": {
+      "install": {
         "start": "Tutto, fino all’ultima riga, viene eseguito come amministratore in una volta sola.",
         "names": "Si ferma al primo errore. L’utente per le letture, la chiave pubblica di questo PC e le due cartelle usate. Una chiave pubblica si può mostrare a chiunque.",
         "guard": "Se quell’utente esiste già e non è quello creato da Shipyard, si ferma senza toccare nulla.",
@@ -574,28 +561,125 @@
         "try": "Prova il programma come nuovo utente: devi vedere una riga che inizia con {\"version\":1.",
         "fingerprints": "Stampa le impronte della macchina. Tienile sullo schermo: servono nel prossimo passo.",
         "end": "La fine del comando."
-      }
-    },
-    "uninstall": {
-      "show": "Annulla tutto",
-      "again": "Eseguilo sulla macchina per togliere tutto ciò che è stato installato, per tutti i PC. Poi scollegala qui.",
-      "step": {
+      },
+      "uninstall": {
         "start": "Tutto, fino all’ultima riga, viene eseguito come amministratore.",
         "names": "Lo stesso utente e le stesse cartelle del comando di installazione.",
         "removeUser": "Toglie l’utente, solo se è quello creato da Shipyard.",
         "removeFiles": "Toglie il programma e le chiavi. Non è stato aggiunto altro.",
-        "end": "La fine del comando."
+        "end": "La fine del comando.",
+        "check": "Controlla che non sia rimasto nulla, e lo dice."
       }
+    },
+    "back": "Indietro",
+    "next": "Avanti",
+    "close": "Chiudi la guida",
+    "onlyHere": "Scollega solo questo PC",
+    "onlyHereHelp": "Per una macchina che non esiste più: lì non viene tolto nulla.",
+    "paused": "Letture sospese",
+    "tryAgain": "Riprova",
+    "trying": "Provo…",
+    "command": "Comando",
+    "what": "Che cosa fa?",
+    "see": "Che cosa devi vedere:",
+    "where": {
+      "pc": "In PowerShell, su questo PC. Incolla e premi Invio.",
+      "vps": "Nella VPS, nella stessa finestra. Incolla e premi Invio."
+    },
+    "steps": "Passi della guida",
+    "step": {
+      "data": "Dati",
+      "login": "Entra nella VPS",
+      "sudo": "Prepara sudo",
+      "install": "Installa",
+      "uninstall": "Togli",
+      "result": "Controlla il risultato",
+      "fingerprint": "Confronta l’impronta",
+      "finish": "Esci"
+    },
+    "portHelp": "22, se non usi -p.",
+    "owner": "Il tuo utente SSH",
+    "ownerHelp": "La parte prima di @: l’utente con cui entri tu. Serve solo a comporre i comandi e resta cifrato su questo PC.",
+    "ownerWrong": "Solo la parte prima di @: lettere, cifre, punti e trattini.",
+    "ownerSave": "Salva",
+    "advanced": "Opzioni avanzate",
+    "userSame": "Deve essere diverso dal tuo utente.",
+    "none": {
+      "title": "Non ancora collegata",
+      "text": "A Shipyard serve un suo accesso a {{name}}, che possa solo leggere. Questa guida ti dà i comandi uno alla volta e tu li esegui in PowerShell. Nulla si collega finché non confermi al passo 5."
+    },
+    "rejected": {
+      "title": "Collegamento annullato",
+      "text": "L’impronta non era quella giusta, quindi Shipyard non è entrato in {{name}}. Controlla indirizzo e porta. Se sono giusti, potrebbe rispondere qualcos’altro al suo posto: prova da un’altra rete e non confermare finché non coincide."
+    },
+    "login": {
+      "title": "Entra nella VPS",
+      "install": "Apri PowerShell ed entra in {{name}} come fai sempre. Tieni aperta quella finestra fino alla fine.",
+      "uninstall": "Per togliere Shipyard da {{name}}, apri PowerShell ed entra come fai sempre. Tieni aperta quella finestra fino alla fine.",
+      "see": "l’inizio della riga cambia. Prima era PS C:\\>, ora è simile a {{owner}}@vps:~$. Da lì in poi sei dentro la VPS."
+    },
+    "sudo": {
+      "title": "Prepara sudo",
+      "text": "Ti chiede ora la password, così il comando dopo non si interrompe. Mentre la scrivi non compare nulla, nemmeno i puntini: è normale. Scrivila e premi Invio.",
+      "see": "di nuovo la riga della VPS, senza errori. Se dice che non sei nel file sudoers, entra con un utente che lo è."
+    },
+    "install": {
+      "title": "Installa la lettura",
+      "text": "È lungo, ma si incolla tutto insieme. Se PowerShell avvisa che ci sono più righe, prosegui. Puoi ripeterlo senza danni.",
+      "see": "in pochi secondi, una riga che inizia con {\"version\":1 e alcune con SHA256:.",
+      "open": "Installa di nuovo"
+    },
+    "uninstall": {
+      "title": "Togli Shipyard",
+      "text": "Si incolla tutto insieme. Toglie l’utente “{{user}}”, le sue chiavi e il suo programma, per tutti i tuoi PC.",
+      "see": "“{{line}}”",
+      "open": "Annulla tutto"
+    },
+    "result": {
+      "title": "Vedi righe come queste?",
+      "text": "I numeri saranno diversi. Conta che ci sia una riga che inizia con {\"version\":1 e almeno una con SHA256:.",
+      "example": "Esempio, inventato",
+      "yes": "Vedo queste righe",
+      "wrong": "Se invece vedi un errore, torna indietro ed esegui di nuovo il comando. Se dice che l’utente {{user}} esiste già, torna ai Dati e scegline un altro nelle opzioni avanzate."
     },
     "confirm": {
       "title": "È davvero {{name}}?",
-      "text": "La macchina ha mostrato questa impronta. Confrontala con quelle stampate dal comando: una deve essere identica.",
-      "yes": "È identica: collega",
-      "no": "Se non c’è, non collegare: sta rispondendo qualcos’altro al suo posto."
+      "text": "{{name}} ha mostrato a Shipyard questa impronta. Cercala tra le righe SHA256: del passo 4: una deve essere identica, fino all’ultimo carattere.",
+      "already": "Hai già confermato questa impronta: non c’è nulla da confrontare di nuovo.",
+      "asking": "Chiedo alla macchina…",
+      "show": "Mostra l’impronta",
+      "yes": "Coincide",
+      "no": "Non coincide",
+      "paste": "Oppure incolla qui il risultato (facoltativo)",
+      "pasteHelp": "La cerca Shipyard al posto tuo. Quello che incolli non viene salvato né inviato.",
+      "found": "Coincide: una di queste righe è identica.",
+      "different": "Non coincide: nessuna di queste impronte è uguale.",
+      "empty": "Qui non c’è una riga SHA256: intera. Copia tutto il risultato del passo 3."
+    },
+    "finish": {
+      "install": "Esci dalla VPS",
+      "installText": "Quella finestra non ti serve più. Intanto Shipyard legge {{name}} per la prima volta.",
+      "uninstall": "Esci dalla VPS",
+      "uninstallText": "Su {{name}} non c’è più nulla di Shipyard. Resta solo ciò che questo PC sa di lei.",
+      "see": "“logout” oppure “Connection closed”, poi di nuovo PS C:\\>.",
+      "reading": "Leggo {{name}} per la prima volta…",
+      "read": "Prima lettura ricevuta: {{available}} di memoria disponibili su {{total}}.",
+      "done": "Fatto",
+      "others": "Neanche gli altri tuoi PC possono più leggere {{name}}: scollegala anche lì."
+    },
+    "refused": {
+      "title": "La chiave è stata rifiutata",
+      "short": "{{name}} ha rifiutato la chiave di questo PC. Il progetto potrebbe funzionare lo stesso.",
+      "text": "Le letture automatiche di {{name}} sono sospese, anche se riavvii Shipyard. Ripartono quando premi “Riprova”.",
+      "check": "Se continua a rifiutarla",
+      "see": "una riga per ogni regola, oppure nulla. Legge soltanto: non cambia niente.",
+      "allowed": "Se compare AllowUsers, possono entrare solo gli utenti di quella riga, e manca “{{user}}”. Lo stesso vale per AllowGroups. Con DenyUsers o DenyGroups, invece, c’è e non dovrebbe esserci.",
+      "nothing": "Se non compare nulla, il motivo è un altro: usa “Installa di nuovo” e ripeti la guida.",
+      "careful": "Shipyard non modifica mai la configurazione SSH: lo fai tu. È un’operazione delicata, e un errore può chiuderti fuori dalla VPS. Tieni aperta una seconda sessione ssh finché non sei rientrato da una finestra nuova."
     },
     "changed": {
       "text": "{{name}} non mostra più la chiave che avevi confermato, quindi Shipyard si è fermato prima di entrare. È normale se l’hai reinstallata. Se non l’hai fatto, prima scopri perché.",
-      "show": "Mostra la nuova chiave"
+      "show": "Collegala di nuovo"
     }
   }
 }

@@ -12,7 +12,7 @@ To resume: read `CLAUDE.md`, `docs/SPEC.md`, `docs/DECISIONS.md` and this file, 
 | 6. Servers, credit and warnings | Done, then replaced by the next line |
 | 7. Finishing | Done up to 0.9.0. The owner decides on 1.0.0 |
 | 8. New design, costs in projects, Credit | Done in 0.10.0. Every screen was compared side by side with the prototype at 1920×1080 and 2560×1440 |
-| 9. Machine of a project | Done in 0.11.0. Never tried on a machine of the owner |
+| 9. Machine of a project | Done in 0.11.0, with a guide step by step in 0.11.1. Never tried on a machine of the owner |
 
 ## Notes
 
@@ -32,7 +32,7 @@ To resume: read `CLAUDE.md`, `docs/SPEC.md`, `docs/DECISIONS.md` and this file, 
 | Servers that become costs | Only with a fake GitHub and invented servers: in the unit tests and on the real app |
 | Version 0.9.0 on the other PC | The real 0.9.0 and the new version together, on the same fake GitHub: 0.9.0 changed no new file, and when it was made to replace one the costs came back |
 | Reading a machine from the app | Really over SSH, with an invented server on this PC: connecting, reading, refused key, changed key |
-| Install and undo commands, limits of the key | Really, on a throwaway Ubuntu 24.04 of GitHub Actions (`tests/linux`), at every push. Not on the owner's PC: it has neither Docker nor WSL |
+| Install and undo commands also pasted in a terminal, limits of the key, a key refused by `AllowUsers` | Really, on a throwaway Ubuntu 24.04 of GitHub Actions (`tests/linux`), at every push. Not on the owner's PC: it has neither Docker nor WSL |
 | Healthchecks.io, UptimeRobot | Really only the refusal of a wrong key. The rest with answers written from their documentation |
 | Two PCs | Two copies of the data in the tests, never two PCs |
 | Windows scaling at 125% and 150% | Forced in Electron on one screen: nothing is cut |

@@ -96,16 +96,33 @@ How the Linux VPS under a project is doing. There is no Servers section: it is t
 | The machine shows another key | | always |
 
 - **How often:** every 30 seconds for the machine of the project on screen, every 5 minutes otherwise, also when the window is minimised. Never while the PC has no network.
+- **A refused key** stops the automatic readings of that machine, also after a restart of the app, until the owner presses "Try again". The page says so, and offers a command that shows whether `AllowUsers` or similar rules keep the user for the readings out. The app never changes the SSH settings: it warns that doing so is delicate, and to keep a second session open.
 
 **Security**
 
 - SSH starts from the main process, with a key made by the app, one for each PC. It never uses a password, an SSH agent or other keys.
-- Private key, address, user and the confirmed key of the server are encrypted together with `safeStorage`, on that PC only. They are never in the data repository, in the logs or in errors, and the interface never gets the address back.
+- Private key, address, user and the confirmed key of the server are encrypted together with `safeStorage`, on that PC only. They are never in the data repository, in the logs or in errors. The interface gets address and users only while a guide or the check for a refused key is open, to show the commands; never the private key.
+- "Your SSH user", the one the owner signs in with, is kept in the same encrypted file and only used to write commands. The app never signs in with it.
 - On the VPS: a user made for this, without password and sudo. Its key is limited in `authorized_keys` by `restrict` and by a forced command, which starts one script. Script, folders and list of keys belong to root.
 - The first time the app shows the fingerprint of the server, before signing in, and the owner compares it. If it changes, the app stops before signing in, warns, and reads nothing until the owner confirms the new one.
 - The answer is JSON, at most 8 KB, and is refused unless it has exactly the expected form.
 
-**Installation:** the app shows a command to run once on each VPS, explained part by part, and the one that undoes everything. The app never runs them. The command is made for Ubuntu 24.04, can be repeated, adds the key of a second PC beside the first, and does not touch the firewall, the general SSH settings or other services.
+**Installation:** a guide with one step for each screen. The owner works in PowerShell with `ssh`: every command has its own Copy, where to paste it, and what should appear.
+
+| Step | What happens |
+|---|---|
+| Details | Address, port and "Your SSH user". In the advanced options the user for the readings, already `shipyard`. "Next" contacts nothing |
+| 1 | `ssh user@address`, with `-p` only if the port is not 22 |
+| 2 | `sudo -v` |
+| 3 | The install command, with LF line endings. Its explanation, part by part, is closed in "What does this do?" |
+| 4 | An example of the result, and "I see these lines" |
+| 5 | The fingerprint. "It matches" connects; "It doesn't match" cancels and goes back to the details. The result can be pasted, and then the app compares |
+| 6 | `exit`, and the first reading |
+
+- The owner can go back, and finds the guide where it was left, also after a restart.
+- Undoing everything uses the same guide, with four steps.
+- A machine connected with 0.11.0 keeps working. "Your SSH user" is asked only when one of its commands is needed.
+- The app never runs the commands. The install one is made for Ubuntu 24.04, can be repeated, adds the key of a second PC beside the first, and does not touch the firewall, the general SSH settings or other services.
 
 ### Credit
 
@@ -186,7 +203,7 @@ The specification wins on behaviour, so these parts of `referenceUI` are not fol
 Built with the same visual language. Their pictures, with invented data, are in `docs/screenshots`.
 
 - Edit project, with costs and the confirmation before deleting
-- Connecting a machine: address, command with its explanation, fingerprint. Then a changed key
+- The guide that connects a machine, or takes Shipyard away from it. Then a refused key and a changed one
 - Which project pays for an old server
 - Notes editor with the password reminder
 - Healthchecks.io project: last signal instead of milliseconds
