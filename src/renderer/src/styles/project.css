@@ -1,0 +1,408 @@
+/* The line: this PC, the network, the project. It breaks where the problem is. */
+.path {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(var(--stops), minmax(0, 1fr));
+  column-gap: var(--gap);
+  margin-top: var(--block);
+}
+.stop {
+  position: relative;
+  min-width: 0;
+  padding-top: 88px;
+}
+.stop h3,
+.stop p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop h3 {
+  font-size: 20px;
+  line-height: 32px;
+}
+.stop p {
+  color: var(--color-dim);
+}
+.stop .circle {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 0;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+.stop.ok .circle {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+.stop.slow .circle {
+  border-color: var(--color-slow);
+  background: var(--color-slow);
+  color: var(--color-bg);
+}
+.stop.bad .circle {
+  border-color: var(--color-down);
+  background: var(--color-down);
+  color: var(--color-bg);
+}
+.stop.bad h3 {
+  color: var(--color-down);
+}
+.stop.off .circle {
+  border: 2px dashed var(--color-control);
+  color: var(--color-dim);
+}
+.stop.off h3 {
+  color: var(--color-dim);
+}
+
+.leg {
+  position: absolute;
+  top: 39px;
+  right: calc(var(--gap) * -1);
+  left: 64px;
+  height: 2px;
+  background: var(--color-ink);
+}
+.leg .time {
+  position: absolute;
+  bottom: 8px;
+  left: 24px;
+  color: var(--color-dim);
+  font-size: 14px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.leg.off {
+  background: repeating-linear-gradient(90deg, var(--color-control) 0 6px, transparent 6px 14px);
+}
+.leg.slow {
+  top: 38px;
+  height: 4px;
+  background: var(--color-slow);
+}
+.leg.slow .time {
+  color: var(--color-slow);
+}
+.leg.bad {
+  background: linear-gradient(90deg, var(--color-ink) 0, var(--color-down) 46%, transparent 46%);
+}
+.leg.bad::after {
+  position: absolute;
+  top: -11px;
+  left: 46%;
+  width: 4px;
+  height: 24px;
+  background: var(--color-down);
+  content: '';
+}
+.leg.bad .time {
+  bottom: -11px;
+  left: calc(46% + 24px);
+  color: var(--color-down);
+  font-size: 16px;
+}
+/* A pulse goes along the line, and stops where the line does. */
+.leg .pulse {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-online));
+  opacity: 0;
+  animation: pulse-go 6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+.stop + .stop .pulse {
+  animation-delay: 0.7s;
+}
+.leg.slow .pulse {
+  top: 0;
+  background: linear-gradient(90deg, transparent, var(--color-ink));
+  animation-duration: 9s;
+}
+.leg.bad .pulse {
+  background: linear-gradient(90deg, transparent, var(--color-down));
+  animation-name: pulse-stop;
+}
+@keyframes pulse-go {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  2%,
+  11% {
+    opacity: 1;
+  }
+  13%,
+  100% {
+    left: calc(100% - 64px);
+    opacity: 0;
+  }
+}
+@keyframes pulse-stop {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  9% {
+    left: calc(46% - 64px);
+    opacity: 1;
+  }
+  13%,
+  100% {
+    left: calc(46% - 64px);
+    opacity: 0;
+  }
+}
+/* In a small window the line is lower and its words are smaller. */
+@media (max-width: 1100px), (max-height: 640px) {
+  .stop {
+    padding-top: 64px;
+  }
+  .stop .circle {
+    top: 0;
+    width: 48px;
+    height: 48px;
+  }
+  .stop h3 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .stop p {
+    font-size: 14px;
+  }
+  .leg {
+    top: 23px;
+    left: 48px;
+  }
+  .leg.slow {
+    top: 22px;
+  }
+  .leg .time {
+    bottom: 4px;
+    left: 8px;
+  }
+  .leg.bad .time {
+    bottom: 14px;
+    left: 4px;
+    font-size: 14px;
+  }
+}
+
+/* Under the line: the history on two columns, notes and costs on the third. */
+.lower {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px var(--gap);
+  min-height: 240px;
+  margin-top: var(--block);
+}
+.lower > .double {
+  grid-column: span 2;
+}
+.lower > div {
+  min-width: 0;
+}
+.section-title {
+  margin-bottom: 8px;
+  font-size: 20px;
+  line-height: 32px;
+}
+.history {
+  display: flex;
+  flex-direction: column;
+}
+.history .read {
+  margin-bottom: 32px;
+  color: var(--color-dim);
+}
+.bars {
+  display: flex;
+  flex: 1;
+  min-height: 80px;
+  max-height: 320px;
+  align-items: flex-end;
+  justify-content: space-between;
+  animation: bars-rise 0.5s cubic-bezier(0.2, 0, 0, 1);
+}
+/* A tall screen has the height for taller bars. */
+@media (min-height: 1200px) {
+  .bars {
+    max-height: 560px;
+  }
+}
+.bars i {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex: none;
+  align-items: flex-end;
+}
+.bars i::before {
+  width: 8px;
+  height: var(--height);
+  min-height: 4px;
+  border-radius: 4px;
+  background: var(--color-bar);
+  content: '';
+  transition: background-color 0.12s;
+}
+.bars .last::before {
+  background: var(--color-ink);
+}
+.bars .slow::before {
+  background: var(--color-slow);
+}
+.bars .bad::before {
+  background: var(--color-down);
+}
+.bars .gone::before {
+  background: var(--color-line);
+}
+.bars .pointed::before {
+  background: var(--color-ink);
+}
+.bars .bad.pointed::before {
+  background: #ffa594;
+}
+@keyframes bars-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.axis {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  color: var(--color-dim);
+  font-size: 14px;
+  line-height: 24px;
+}
+@media (max-height: 760px) {
+  .lower {
+    min-height: 216px;
+  }
+  .history .read {
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 1100px) {
+  .lower {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .history {
+    min-height: 216px;
+  }
+}
+@media (max-width: 1000px) {
+  .axis .hint {
+    display: none;
+  }
+}
+
+/* Costs, one under the other. */
+.cost {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 8px 0;
+}
+.cost .when {
+  width: 100%;
+  color: var(--color-dim);
+  font-size: 14px;
+}
+
+/* Notes in Markdown. */
+.markdown {
+  max-width: 64ch;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin-bottom: 8px;
+  color: var(--color-ink);
+  font-size: 20px;
+  line-height: 32px;
+}
+.markdown * + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 24px;
+}
+.markdown p + p,
+.markdown :is(ol, ul) + p,
+.markdown p + :is(ol, ul) {
+  margin-top: 16px;
+}
+.markdown ol {
+  padding-left: 24px;
+  list-style: decimal;
+}
+.markdown ul {
+  padding-left: 24px;
+  list-style: disc;
+}
+.markdown li {
+  padding: 4px 0;
+}
+.markdown li::marker {
+  color: var(--color-dim);
+}
+.markdown strong {
+  font-weight: 600;
+}
+.markdown code {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font: 16px var(--font-sans);
+}
+.markdown pre {
+  margin: 8px 0;
+  padding: 8px 16px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--color-raised);
+}
+.markdown pre code {
+  padding: 0;
+}
+.markdown blockquote {
+  padding-left: 16px;
+  border-left: 1px solid var(--color-control);
+}
+.markdown hr {
+  margin: 16px 0;
+  border-top: 1px solid var(--color-line);
+}
+.third {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+}
+@media (max-width: 1100px) {
+  .lower > .third {
+    grid-column: span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px var(--gap);
+  }
+}

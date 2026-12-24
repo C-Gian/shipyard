@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dataToken, githubToken } from './fakeServices'
 import { expect, openSettings } from './launch'
-import { addIdea, connect, test, title, writeNote } from './pc'
+import { addIdea, connect, openAdd, test, title, writeNote } from './pc'
 
 test('the first run connects both tokens, and a new project reaches GitHub', async ({ pc, services }) => {
   services.addRepo('example/shoreline-notes', { release: 'v1.2.0' })
@@ -11,16 +11,21 @@ test('the first run connects both tokens, and a new project reaches GitHub', asy
   await page.getByRole('textbox', { name: 'Balance shown by your provider, in euros' }).fill('12,50')
   await page.getByRole('button', { name: 'Finish' }).click()
 
-  await page.getByRole('banner').getByRole('button', { name: 'Add project' }).click()
-  // The data repository is not one of the projects.
-  await expect(page.getByRole('button', { name: /fleet-data/ })).toHaveCount(0)
-  await page.getByRole('button', { name: /shoreline-notes/ }).click()
+  // The name is the owner's. The repository is only a link, written by hand.
+  await openAdd(page)
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Shoreline')
+  await page.getByRole('textbox', { name: 'Repository on GitHub' }).fill('https://github.com/example/shoreline-notes')
+  await page.getByRole('button', { name: 'Latest GitHub release' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Add project' }).click()
-  await expect(page.getByText('1.2.0')).toBeVisible()
+  await expect(title(page)).toHaveText('Shoreline')
+  await expect
+    .poll(() => page.evaluate(async () => (await window.shipyard.getState()).projects[0]?.release?.version))
+    .toBe('1.2.0')
 
-  await expect.poll(() => [...services.data.keys()].sort()).toEqual(['billing.json', 'projects/shoreline-notes.json'])
-  expect(JSON.parse(services.data.get('projects/shoreline-notes.json') ?? '')).toMatchObject({
-    schemaVersion: 1,
+  await expect.poll(() => [...services.data.keys()].sort()).toEqual(['billing.json', 'projects/shoreline.json'])
+  expect(JSON.parse(services.data.get('projects/shoreline.json') ?? '')).toMatchObject({
+    schemaVersion: 2,
+    name: 'Shoreline',
     repository: 'example/shoreline-notes',
     version: { source: 'github' }
   })
@@ -37,6 +42,8 @@ test('the first run connects both tokens, and a new project reaches GitHub', asy
       .map((file) => readFile(join(file.parentPath, file.name), 'latin1').catch(() => ''))
   )
   expect(saved.join('')).toContain('shoreline-notes')
+  // Nobody asks GitHub for the list of the repositories.
+  expect(services.requests.filter((request) => request.includes('/user/repos'))).toEqual([])
   for (const place of [state, saved.join(''), [...services.data.values()].join('')])
     for (const token of [dataToken, githubToken]) expect(place).not.toContain(token)
 })
@@ -157,24 +164,12 @@ test('a refused token is announced, and the projects stay', async ({ pc, service
   const second = await pc(first.profile)
   await expect(second.page.getByText('GitHub refused the token.')).toBeVisible()
   await expect(title(second.page)).toHaveText('Paper lantern')
-  await second.page.getByRole('complementary').getByRole('button', { name: 'Renew' }).click()
-  await second.page.getByRole('button', { name: 'Renew token' }).click()
+  await second.page.getByRole('complementary').getByRole('button', { name: 'Renew token' }).click()
+  await second.page.getByRole('main').getByRole('button', { name: 'Renew token' }).click()
   services.tokens.add('invented-new-token-3333')
   await second.page.getByRole('textbox', { name: 'New token' }).fill('invented-new-token-3333')
   await second.page.getByRole('button', { name: 'Save' }).click()
   await expect(second.page.getByText('Refused')).toBeHidden()
-})
-
-test('announces a repository only when it is really new', async ({ pc, services }) => {
-  services.addRepo('example/old-homepage')
-  const first = await pc()
-  await connect(first.page)
-  await first.page.getByRole('button', { name: 'Skip for now' }).click()
-  await expect(first.page.getByText('is new')).toHaveCount(0)
-  await first.close()
-  services.addRepo('example/mossy-cli')
-  const second = await pc(first.profile)
-  await expect(second.page.getByText('mossy-\u2060cli is new')).toBeVisible()
 })
 
 test('a broken file does not hide the others', async ({ pc, services }) => {

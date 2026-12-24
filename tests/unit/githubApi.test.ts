@@ -24,13 +24,6 @@ describe('GitHubApi', () => {
     expect(api.expiresAt).toBe('2027-05-01T10:00:00.000Z')
   })
 
-  it('reads every page of repositories, without archived ones', async () => {
-    const repository = (n: number) => ({ full_name: `example/r${n}`, private: true, default_branch: 'main', archived: n === 1, pushed_at: null })
-    const { api, seen } = answering((url) => json(Array.from({ length: url.endsWith('&page=1') ? 100 : 3 }, (_, n) => repository(n))))
-    expect(await api.repositories()).toHaveLength(101)
-    expect(seen).toHaveLength(2)
-  })
-
   it('knows a missing release, a missing repository and an empty one', async () => {
     const missing = answering(() => json({}, 404)).api
     expect(await missing.latestRelease('example/a')).toBeNull()
@@ -45,7 +38,7 @@ describe('GitHubApi', () => {
 
   it('refuses an incomplete list of files and strange answers', async () => {
     await expect(answering(() => json({ truncated: true, tree: [] })).api.files('example/a', 'main')).rejects.toBeInstanceOf(UnexpectedAnswerError)
-    await expect(answering(() => new Response('<html>')).api.repositories()).rejects.toBeInstanceOf(UnexpectedAnswerError)
+    await expect(answering(() => new Response('<html>')).api.repository('example/a')).rejects.toBeInstanceOf(UnexpectedAnswerError)
   })
 
   it.each([

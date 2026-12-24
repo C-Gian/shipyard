@@ -8,18 +8,38 @@ const shapes = {
       <circle cx="18.500" cy="12" r="1.900" fill="currentColor" stroke="none" />
     </>
   ),
-  home: (
-    <>
-      <path d="M4 20V10l8-6 8 6v10h-4.500M8.500 20H4" />
-      <circle cx="12" cy="18.500" r="1.900" fill="currentColor" stroke="none" />
-    </>
-  ),
   link: (
     <>
       <path d="M10 7.500H7.500a4.500 4.500 0 0 0 0 9H10M14 7.500h2.500a4.500 4.500 0 0 1 0 9H14" />
       <circle cx="12" cy="12" r="1.900" fill="currentColor" stroke="none" />
     </>
   ),
+  idea: (
+    <>
+      <path d="M9 18v-2.300A6.500 6.500 0 1 1 15 15.700V18" />
+      <circle cx="12" cy="20.500" r="1.900" fill="currentColor" stroke="none" />
+    </>
+  ),
+  build: (
+    <>
+      <path d="M8 6.500 3 12l5 5.500M16 6.500l5 5.500-5 5.500" />
+      <circle cx="12" cy="12" r="1.900" fill="currentColor" stroke="none" />
+    </>
+  ),
+  test: (
+    <>
+      <path d="M9 3.500h6M10 3.500v6L4.500 18.500 6 20.500h12l1.500-2L14 9.500v-6" />
+      <circle cx="12" cy="16" r="1.900" fill="currentColor" stroke="none" />
+    </>
+  ),
+  live: (
+    <>
+      <path d="M5.500 18.500a9 9 0 1 1 13 0M8.500 15.500a5 5 0 1 1 7 0" />
+      <circle cx="12" cy="12" r="1.900" fill="currentColor" stroke="none" />
+    </>
+  ),
+  /** Not in the design's set: a plain plus, drawn like the prototype does. */
+  plus: <path d="M12 5v14M5 12h14" />,
   search: (
     <>
       <path d="M15.800 15.800 20.500 20.500M16.500 7.500A6.500 6.500 0 1 0 17.500 11" />
@@ -93,7 +113,7 @@ interface IconProps {
 }
 
 /** Always decorative: the text beside it, or a label, says what it is. */
-export function Icon({ name, size = 22, className }: IconProps) {
+export function Icon({ name, size = 24, className }: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -105,7 +125,7 @@ export function Icon({ name, size = 22, className }: IconProps) {
       strokeLinejoin="round"
       strokeLinecap="round"
       aria-hidden="true"
-      className={cn('block flex-none text-dim', className)}
+      className={cn('block flex-none', className)}
     >
       {shapes[name]}
     </svg>

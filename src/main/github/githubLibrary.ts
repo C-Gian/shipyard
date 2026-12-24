@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { Project } from '../../shared/model'
-import type { ReleaseView, RepositoryView } from '../../shared/state'
+import type { ReleaseView } from '../../shared/state'
 import type { Connections } from '../connections'
 import { readJson, writeJson } from '../data/jsonFile'
 import { HttpError, inGroups } from '../net/http'
@@ -10,9 +10,6 @@ import type { GitHubApi } from './githubApi'
 const everyMs = 15 * 60_000
 
 const cacheSchema = z.object({
-  /** Repositories that already existed when GitHub was connected: they are not news. */
-  known: z.array(z.string()).nullable(),
-  repositories: z.array(z.object({ fullName: z.string(), updatedAt: z.string().nullable() })).nullable(),
   releases: z.record(z.string(), z.object({ version: z.string(), publishedAt: z.string().nullable() }).nullable())
 })
 
@@ -25,9 +22,7 @@ interface GitHubLibraryParts {
   onChange: () => void
 }
 
-const same = (a: string, b: string | null): boolean => a.toLowerCase() === b?.toLowerCase()
-
-/** The owner's repositories and their latest releases, read with the read-only token. */
+/** The latest release of the projects that follow one, read with the read-only token. */
 export class GitHubLibrary {
   readonly #parts: GitHubLibraryParts
   readonly #path: string
@@ -39,7 +34,7 @@ export class GitHubLibrary {
     this.#parts = parts
     this.#path = join(parts.folder, 'github.json')
     const saved = cacheSchema.safeParse(readJson(this.#path))
-    this.#cache = saved.success ? saved.data : { known: null, repositories: null, releases: {} }
+    this.#cache = saved.success ? saved.data : { releases: {} }
   }
 
   start(): void {
@@ -49,19 +44,6 @@ export class GitHubLibrary {
 
   stop(): void {
     if (this.#timer) clearInterval(this.#timer)
-  }
-
-  repositories(dataRepository: string | null): RepositoryView[] | null {
-    if (!this.#parts.api()) return null
-    return this.#cache.repositories?.filter(({ fullName }) => !same(fullName, dataRepository)) ?? null
-  }
-
-  newRepositories(ignored: readonly string[], dataRepository: string | null): string[] {
-    const { known } = this.#cache
-    const listed = this.repositories(dataRepository)
-    if (!known || !listed) return []
-    const old = [...known, ...ignored, ...this.#parts.projects().flatMap(({ repository }) => repository ?? [])]
-    return listed.map(({ fullName }) => fullName).filter((name) => !old.some((other) => same(name, other)))
   }
 
   release(repository: string | null): ReleaseView | null {
@@ -87,10 +69,8 @@ export class GitHubLibrary {
 
   async refresh(): Promise<void> {
     await this.#work(async (api) => {
-      const repositories = await api.repositories()
+      await api.checkToken()
       this.#parts.connections.set('github', 'connected', api.expiresAt)
-      this.#cache.repositories = repositories
-      this.#cache.known ??= repositories.map(({ fullName }) => fullName)
       this.#parts.onChange()
       await this.#readReleases(api, this.#followed())
     })

@@ -22,7 +22,7 @@ export function DataRepositoryForm({ current, submit, onSaved, onCancel }: DataR
   return (
     <form
       noValidate
-      className="flex w-full max-w-115 flex-col gap-2.5"
+      className="flex w-full max-w-140 flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         const fullName = name.trim()

@@ -2,32 +2,35 @@ import {
   defaultSettings,
   emptyBilling,
   newId,
-  schemaVersion,
+  schemaVersions,
   type Billing,
+  type Cost,
   type HealthCheck,
   type Project,
   type ProjectStatus,
   type ProjectType,
-  type Server,
   type SharedSettings
 } from '../../shared/model'
 import { addDays, localDate } from '../../shared/plainDate'
 import { historyPoints, noHealth, type HealthView, type HistoryPoint, type HistoryView } from '../../shared/state'
 
-export const demoScenarios = ['down', 'good', 'slow', 'server', 'offline', 'loading', 'empty'] as const
+export const demoScenarios = ['down', 'good', 'slow', 'offline', 'loading', 'empty'] as const
 export type DemoScenario = (typeof demoScenarios)[number]
 
 interface Invented {
   name: string
   type: ProjectType
   status: ProjectStatus
-  server?: string
+  /** On the machine that was slow for a day. */
+  shared?: true
   ms?: number
   version?: string
   /** Days since the last release. */
   released?: number
   notes?: string
   description?: string
+  /** Cents, days until the next renewal, and how it is paid. */
+  costs?: [name: string, cents: number, days: number, frequency?: 'yearly', paid?: 'separately'][]
 }
 
 // Every name, address and number here is invented. They come from the design.
@@ -36,7 +39,7 @@ const invented: Invented[] = [
     name: 'Moonbot',
     type: 'bot',
     status: 'production',
-    server: 'vps-beta',
+    costs: [['VPS', 599, 5]],
     ms: 190,
     version: '0.9.12',
     released: 10,
@@ -47,19 +50,20 @@ const invented: Invented[] = [
     name: 'Nimbus',
     type: 'website',
     status: 'production',
-    server: 'vps-alpha',
+    shared: true,
+    costs: [['VPS', 999, 11]],
     ms: 142,
     version: '3.2.0',
     released: 5,
     notes:
       '## How I use it\n- Publish from `main`, never from `draft`\n- Images go in `/media`, 2 MB at most\n- If it goes down: `restart nimbus`'
   },
-  { name: 'Papertrail', type: 'mobile-app', status: 'production', server: 'vps-alpha', ms: 231, version: '1.8.4', released: 29 },
-  { name: 'Fathom', type: 'other', status: 'production', server: 'vps-alpha', ms: 88, version: '1.1.3', released: 53 },
+  { name: 'Papertrail', type: 'mobile-app', status: 'production', shared: true, costs: [['Domain', 1190, 60, 'yearly']], ms: 231, version: '1.8.4', released: 29 },
+  { name: 'Fathom', type: 'other', status: 'production', shared: true, costs: [['Database', 400, 25, undefined, 'separately']], ms: 88, version: '1.1.3', released: 53 },
   { name: 'Kelp', type: 'background-app', status: 'production', version: '2.1.0', released: 20 },
-  { name: 'Tidepool', type: 'website', status: 'testing', server: 'vps-beta', ms: 208, version: '0.4.0', released: 2 },
-  { name: 'Marrow Reading Tracker', type: 'mobile-app', status: 'testing', server: 'vps-alpha', ms: 176, version: '0.7.1', released: 7 },
-  { name: 'Quayside', type: 'website', status: 'production', server: 'vps-beta', ms: 164, version: '2.0.5', released: 48 },
+  { name: 'Tidepool', type: 'website', status: 'testing', ms: 208, version: '0.4.0', released: 2 },
+  { name: 'Marrow Reading Tracker', type: 'mobile-app', status: 'testing', shared: true, ms: 176, version: '0.7.1', released: 7 },
+  { name: 'Quayside', type: 'website', status: 'production', ms: 164, version: '2.0.5', released: 48 },
   { name: 'Lanternfish Weather Station Companion', type: 'desktop-app', status: 'in-progress' },
   { name: 'Orbit', type: 'mobile-app', status: 'in-progress' },
   { name: 'Halyard', type: 'desktop-app', status: 'planned' },
@@ -67,14 +71,13 @@ const invented: Invented[] = [
   { name: 'Driftwood', type: 'website', status: 'paused', version: '0.3.0', released: 57 },
   { name: 'Sandbar', type: 'website', status: 'archived', version: '1.4.2', released: 59 },
   // Not in the design: a bot without a web address, watched by Healthchecks.io.
-  { name: 'Beacon', type: 'bot', status: 'production', server: 'vps-alpha', version: '1.0.2', released: 90, description: 'Sends a signal every five minutes. It has no web address.' }
+  { name: 'Beacon', type: 'bot', status: 'production', version: '1.0.2', released: 90, description: 'Sends a signal every five minutes. It has no web address.' }
 ]
 
 const beaconCheck: HealthCheck = { kind: 'healthchecks', key: 'demo-beacon-check' }
 
 export interface DemoData {
   projects: Project[]
-  servers: Server[]
   billing: Billing
   settings: SharedSettings
   health: Map<string, HealthView>
@@ -89,14 +92,14 @@ function repeatable(seed: number): () => number {
 }
 
 /** Response times of the design's prototype, project by project. */
-function inventedSeries(index: number, { name, ms = 0, server }: Invented): HistoryPoint[] {
+function inventedSeries(index: number, { name, ms = 0, shared }: Invented): HistoryPoint[] {
   const random = repeatable(index * 7919 + 13)
   let drift = 0
   const points = Array.from({ length: historyPoints }, (_, k): HistoryPoint => {
     drift = drift * 0.82 + (random() - 0.5) * 0.17
     let value = ms * (1 + drift + (random() - 0.5) * 0.1)
     if (random() > 0.985) value *= 1.5 + random() * 0.7
-    if (server === 'vps-alpha' && k > 70 && k < 75) value *= 2.1
+    if (shared && k > 70 && k < 75) value *= 2.1
     return Math.round(value)
   })
   points[historyPoints - 1] = ms
@@ -123,7 +126,7 @@ export function demoData(scenario: DemoScenario, now: Date): DemoData {
     if (item.released !== undefined) releases.set(id, ago(item.released * 24 * hour))
 
     if (signal)
-      health.set(id, { ...noHealth, kind: scenario === 'offline' ? 'unknown' : 'online', lastSignalAt: ago(4 * minute) })
+      health.set(id, { ...noHealth, kind: 'online', lastSignalAt: ago(4 * minute) })
     if (watched) {
       const points = inventedSeries(index, item)
       const view: HealthView = { ...noHealth, kind: 'online', ms: item.ms ?? null, usualMs: item.ms ?? null }
@@ -134,7 +137,7 @@ export function demoData(scenario: DemoScenario, now: Date): DemoData {
         start.setHours(3, 12, 0, 0)
         incidents.unshift({ start: start.toISOString(), minutes: (points[k + 1] === 'down' ? 9 : 6) * 60 })
       })
-      if ((scenario === 'down' && item.name === 'Moonbot') || (scenario === 'server' && item.server === 'vps-beta')) {
+      if (scenario === 'down' && item.name === 'Moonbot') {
         view.kind = 'down'
         view.downSince = ago(23 * minute)
         points[historyPoints - 1] = 'down'
@@ -149,14 +152,23 @@ export function demoData(scenario: DemoScenario, now: Date): DemoData {
         view.kind = 'unknown'
         points.splice(-2, 2, null, null)
       }
-      if (scenario === 'offline') view.kind = 'unknown'
       const up = points.filter((point) => point !== 'down').length
       health.set(id, view)
       history.set(id, { points, uptimePercent: (100 * up) / historyPoints, incidents })
     }
 
+    const costs = (item.costs ?? []).map(
+      ([name, costCents, days, frequency, paid]): Cost => ({
+        id: newId(name, new Set()),
+        name,
+        costCents,
+        frequency: frequency ?? 'monthly',
+        date: addDays(today, days),
+        paidFromCredit: paid === undefined
+      })
+    )
     return {
-      schemaVersion,
+      schemaVersion: schemaVersions.project,
       id,
       name: item.name,
       type: item.type,
@@ -167,26 +179,17 @@ export function demoData(scenario: DemoScenario, now: Date): DemoData {
         site: watched && item.type !== 'bot' ? site : null,
         log: watched && item.type === 'bot' ? `${site}log` : null
       },
-      serverId: item.server ?? null,
       healthCheck: signal ? beaconCheck : watched ? { kind: 'http', url: site } : { kind: 'none' },
       version: { source: 'manual', value: item.version ?? '' },
-      notes: item.notes ?? ''
+      notes: item.notes ?? '',
+      costs
     }
   })
 
-  const server = (id: string, costCents: number, days: number): Server => ({
-    schemaVersion,
-    id,
-    name: id,
-    provider: 'Example Hosting',
-    panelUrl: `https://panel.example.com/${id}`,
-    renewal: { costCents, date: addDays(today, days), frequency: 'monthly' }
-  })
-  const enough = !['down', 'server', 'slow'].includes(scenario)
+  const enough = !['down', 'slow'].includes(scenario)
 
   return {
     projects,
-    servers: scenario === 'empty' ? [] : [server('vps-alpha', 999, 19), server('vps-beta', 599, 5)],
     billing: scenario === 'empty' ? emptyBilling : { ...emptyBilling, balance: { cents: enough ? 6000 : 978, date: today } },
     settings: defaultSettings,
     health,
@@ -194,11 +197,3 @@ export function demoData(scenario: DemoScenario, now: Date): DemoData {
     releases
   }
 }
-
-export const demoRepositories: [name: string, hoursAgo: number][] = [
-  ['shoreline-notes', 2],
-  ['tidepool-landing', 24],
-  ['ferry-timetable', 4 * 24],
-  ['mossy-cli', 12 * 24],
-  ['old-homepage', 240 * 24]
-]

@@ -114,7 +114,7 @@ function TokenRow({ kind, editing, onEdit, onClose }: TokenRowProps) {
         <TokenForm kind={kind} onClose={onClose} />
       ) : (
         <>
-          <span className={cn('flex items-center gap-2.25', rejected ? 'text-slow' : status !== 'connected' && 'text-dim')}>
+          <span className={cn('flex items-center gap-2', rejected ? 'text-slow' : status !== 'connected' && 'text-dim')}>
             {status === 'connected' && <HealthMark kind="online" />}
             {rejected && <HealthMark kind="slow" />}
             {status === 'connected' && expiresAt !== null

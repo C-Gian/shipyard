@@ -1,25 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CreditWarning } from '@/components/CreditWarning'
+import { focusSearch } from '@/components/Search'
 import { TitleBar } from '@/components/TitleBar'
-import { pressEscape } from '@/lib/hooks'
+import { pressEscape, useMedia } from '@/lib/hooks'
 import { NavigationContext, useNavigation, type Navigation, type Route } from '@/lib/navigation'
-import { firstToShow, matching, noFilters } from '@/lib/projects'
+import { firstToShow } from '@/lib/projects'
 import { useSearched } from '@/lib/searched'
 import { run, useAppState } from '@/lib/state'
-import { AddProject } from '@/pages/AddProject'
 import { Credit } from '@/pages/Credit'
 import { FirstRun } from '@/pages/FirstRun'
 import { Home } from '@/pages/Home'
 import { ProjectForm } from '@/pages/ProjectForm'
-import { ServerForm } from '@/pages/ServerForm'
-import { Servers } from '@/pages/Servers'
 import { Settings } from '@/pages/Settings'
 
 const shortcuts: Record<string, Route> = {
   1: { page: 'home' },
-  2: { page: 'servers', serverId: null },
-  3: { page: 'credit' },
-  4: { page: 'settings', section: 'general' }
+  2: { page: 'credit' },
+  3: { page: 'settings', section: 'general' }
 }
 
 export function App() {
@@ -27,7 +24,8 @@ export function App() {
   const [route, setRoute] = useState<Route>({ page: 'home' })
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [filters, setFilters] = useState(noFilters)
+  // On a wide screen the warning has room in the bar.
+  const roomy = useMedia('(min-width: 1701px)')
 
   // The demo and the real projects are two different lists: start again.
   const [shownMode, setShownMode] = useState(mode)
@@ -35,7 +33,7 @@ export function App() {
     setShownMode(mode)
     setSelectedId(null)
     setQuery('')
-    setFilters(noFilters)
+    setRoute((current) => (current.page === 'edit' ? { page: 'home' } : current))
   }
 
   const navigation = useMemo<Navigation>(
@@ -53,11 +51,9 @@ export function App() {
         setQuery(text)
         // Searching always shows the list.
         if (text !== '') setRoute({ page: 'home' })
-      },
-      filters,
-      setFilters
+      }
     }),
-    [route, selectedId, query, filters]
+    [route, selectedId, query]
   )
 
   return (
@@ -70,7 +66,7 @@ export function App() {
           </div>
         ) : (
           <>
-            <CreditWarning />
+            {!roomy && <CreditWarning className="below" />}
             <Page setSelectedId={setSelectedId} />
           </>
         )}
@@ -80,11 +76,10 @@ export function App() {
 }
 
 function Page({ setSelectedId }: { setSelectedId: (id: string) => void }) {
-  const { projects, servers, preferences } = useAppState()
+  const { projects, preferences } = useAppState()
   const { route, go, open, selectedId } = useNavigation()
-  const searched = useSearched()
-  const shown = matching(projects, searched)
-  // A search or a filter that hides the chosen project moves to the first one left.
+  const shown = useSearched()
+  // A search that hides the chosen project moves to the first one left.
   const selected =
     shown.find(({ id }) => id === selectedId) ?? firstToShow(shown, selectedId === null ? preferences.lastProjectId : null)
 
@@ -99,13 +94,18 @@ function Page({ setSelectedId }: { setSelectedId: (id: string) => void }) {
     const press = (event: KeyboardEvent): void => {
       const now = keys.current
       const target = event.target instanceof HTMLElement ? event.target : null
-      const searching = target?.closest('header') !== null && target?.matches('input') === true
+      const searching = target?.matches('[data-search]') === true
       const typing = target?.matches('input, textarea, select') === true
       const shortcut = event.ctrlKey && !event.altKey && !event.shiftKey ? shortcuts[event.key] : undefined
 
       if (shortcut) {
         event.preventDefault()
         now.go(shortcut)
+      } else if (event.key === '/' && !typing && !event.ctrlKey && !event.altKey) {
+        event.preventDefault()
+        // The search is beside every page about projects.
+        if (now.route.page === 'credit' || now.route.page === 'settings') now.go({ page: 'home' })
+        focusSearch()
       } else if (event.key === 'Escape') {
         pressEscape()
       } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && now.route.page === 'home') {
@@ -133,24 +133,13 @@ function Page({ setSelectedId }: { setSelectedId: (id: string) => void }) {
       case 'home':
         return <Home selected={selected} />
       case 'add':
-        return <AddProject repository={route.repository} />
+        return <Home selected={undefined} editor={<ProjectForm key="new" project={null} />} />
       case 'edit': {
         const project = projects.find(({ id }) => id === route.projectId)
         return project ? (
-          <Home
-            selected={project}
-            editor={<ProjectForm key={project.id} project={project} repository={null} />}
-          />
+          <Home selected={project} editor={<ProjectForm key={project.id} project={project} />} />
         ) : (
           <Home selected={selected} />
-        )
-      }
-      case 'servers':
-        return <Servers serverId={route.serverId} />
-      case 'server-form': {
-        const server = servers.find(({ id }) => id === route.serverId) ?? null
-        return (
-          <Servers serverId={route.serverId} editor={<ServerForm key={route.serverId ?? ''} server={server} />} />
         )
       }
       case 'credit':

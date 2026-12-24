@@ -1,29 +1,28 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { withVat } from '../../../shared/credit'
-import { daysBetween, localDate } from '../../../shared/plainDate'
-import { ErrorText, Main, PageTitle, Side } from '@/components/layout'
+import type { Renewal } from '../../../shared/credit'
+import { ErrorText, Main, Say, Side, toneClass, Top } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Choice, Field, Input } from '@/components/ui/fields'
 import { LinkButton } from '@/components/ui/link-button'
+import { useCreditProblem } from '@/lib/credit'
 import { editableCents, parseBasisPoints, parseCents, useFormat } from '@/lib/format'
-import { useAction, useEscape, useNow, useSize } from '@/lib/hooks'
+import { useAction, useEscape, useMedia } from '@/lib/hooks'
 import { useAppState } from '@/lib/state'
-import { unbroken } from '@/lib/text'
-import { cn } from '@/lib/utils'
+import { cn, cssVariables } from '@/lib/utils'
 
-const padding = 'pr-3.5 pl-5 medium:pr-5 medium:pl-6 large:px-9'
-
+/** How much credit there is, when it ends, what is next, what a month costs. */
 export function Credit() {
   const { t } = useTranslation()
   return (
     <>
-      <Side label={t('nav.credit')} className="scroll-y">
-        <Balance />
-        <div className="flex-1" />
-        <Monthly />
+      <Side label={t('nav.credit')}>
+        <div className="scroll-y flex min-h-0 flex-1 flex-col">
+          <Balance />
+          <Monthly />
+        </div>
       </Side>
-      <Renewals />
+      <Outlook />
     </>
   )
 }
@@ -31,48 +30,24 @@ export function Credit() {
 function Balance() {
   const { t } = useTranslation()
   const format = useFormat()
-  const { credit, servers } = useAppState()
+  const { credit } = useAppState()
   const [form, setForm] = useState<'top-up' | 'correct' | null>(null)
-  const { estimateCents, gap, renewals, balanceDate } = credit
-  const last = renewals.at(-1)
-
-  let text = null
-  if (estimateCents === null) text = t('credit.noBalanceText')
-  else if (gap && renewals.some(({ afterCents }) => afterCents !== null && afterCents < 0)) {
-    const parts = [
-      t('credit.topUp', {
-        amount: format.money(gap.missingCents),
-        date: format.date(gap.date, true),
-        server: unbroken(gap.name)
-      })
-    ]
-    if (last?.afterCents != null && last.afterCents < 0 && last.date !== gap.date)
-      parts.push(t('credit.topUpCover', { amount: format.money(-last.afterCents), date: format.date(last.date, true) }))
-    if (estimateCents < 0) parts.unshift(t('credit.ranOut'))
-    text = parts.join(' ')
-  } else if (last?.afterCents != null)
-    text = t('credit.covers', { date: format.date(last.date, true), amount: format.money(last.afterCents) })
-  else if (servers.length === 0) text = t('credit.noServers')
+  const { estimateCents, balanceDate, level } = credit
 
   return (
-    <div className={cn('flex flex-none flex-col gap-3 pt-3.5 pb-5', padding)}>
-      <h2 className="text-dim">{t('credit.estimated')}</h2>
+    <section aria-labelledby="balance-title" className="balance">
+      <h2 id="balance-title" className="text-dim">
+        {t('credit.estimated')}
+      </h2>
       {estimateCents === null ? (
-        <strong className="text-[40px]/[46px] font-light tracking-[-0.05em]">{t('credit.noBalance')}</strong>
+        <p className="section-title">{t('credit.noBalance')}</p>
       ) : (
-        <strong
-          className={cn(
-            'text-[60px]/[58px] font-light tracking-[-0.065em] whitespace-nowrap medium:text-[76px]/[72px]',
-            credit.level === 'red' && 'text-down',
-            credit.level === 'amber' && 'text-slow'
-          )}
-        >
+        <strong className={level === 'red' ? toneClass.down : level === 'amber' ? toneClass.slow : undefined}>
           {format.money(estimateCents)}
         </strong>
       )}
-      {text !== null && <p className="text-pretty text-text">{text}</p>}
       {balanceDate !== null && (
-        <p className="text-[15px]/[21px] text-dim">{t('credit.since', { date: format.date(balanceDate, true) })}</p>
+        <p className="text-[14px]/6 text-dim">{t('credit.since', { date: format.date(balanceDate, true) })}</p>
       )}
       {form ? (
         <AmountForm
@@ -82,9 +57,10 @@ function Balance() {
           }}
         />
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {estimateCents !== null && (
             <Button
+              small
               primary
               onClick={() => {
                 setForm('top-up')
@@ -94,6 +70,7 @@ function Balance() {
             </Button>
           )}
           <Button
+            small
             primary={estimateCents === null}
             onClick={() => {
               setForm('correct')
@@ -103,7 +80,7 @@ function Balance() {
           </Button>
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -119,7 +96,7 @@ function AmountForm({ kind, onClose }: { kind: 'top-up' | 'correct'; onClose: ()
   return (
     <form
       noValidate
-      className="flex flex-col gap-2.5"
+      className="mt-4 flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         setChecked(true)
@@ -139,7 +116,7 @@ function AmountForm({ kind, onClose }: { kind: 'top-up' | 'correct'; onClose: ()
             {...field}
             autoFocus
             inputMode="decimal"
-            className="tabular-nums"
+            className="bg-raised"
             value={amount}
             placeholder={editableCents(2000, i18n.language)}
             onChange={(event) => {
@@ -150,10 +127,10 @@ function AmountForm({ kind, onClose }: { kind: 'top-up' | 'correct'; onClose: ()
       </Field>
       <ErrorText error={error} />
       <div className="flex flex-wrap gap-2">
-        <Button primary type="submit" disabled={busy}>
+        <Button small primary type="submit" disabled={busy}>
           {t(kind === 'top-up' ? 'credit.addToBalance' : 'credit.saveBalance')}
         </Button>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button small onClick={onClose}>{t('common.cancel')}</Button>
       </div>
     </form>
   )
@@ -162,28 +139,24 @@ function AmountForm({ kind, onClose }: { kind: 'top-up' | 'correct'; onClose: ()
 function Monthly() {
   const { t } = useTranslation()
   const format = useFormat()
-  const { servers, billing, credit } = useAppState()
+  const { billing, credit } = useAppState()
   const [editing, setEditing] = useState(false)
   const { included, rateBasisPoints } = billing.vat
   const rate = format.percent(rateBasisPoints / 100, rateBasisPoints % 100 === 0 ? 0 : 1)
 
   return (
-    <div className={cn('flex-none border-t border-line py-4', padding)}>
+    <section aria-label={t('credit.monthly')} className="spending">
       <dl>
-        <div className="flex justify-between gap-4 py-1 text-[18px]">
+        <div>
           <dt>{t('credit.monthly')}</dt>
-          <dd className="tabular-nums">{format.money(credit.monthlyCents)}</dd>
+          <dd>{format.money(credit.monthlyCents)}</dd>
         </div>
-        {servers.map((server) => (
-          <div key={server.id} className="flex justify-between gap-4 py-1">
-            <dt className="min-w-0 truncate text-dim">{server.name}</dt>
-            <dd className="tabular-nums">
-              {format.money(
-                Math.round(
-                  withVat(server.renewal.costCents, billing.vat) / (server.renewal.frequency === 'yearly' ? 12 : 1)
-                )
-              )}
-            </dd>
+        {credit.monthly.map(({ projectId, projectName, cents }) => (
+          <div key={projectId ?? ''}>
+            <dt className="min-w-0 truncate" title={projectName ?? undefined}>
+              {projectName ?? t('credit.noProject')}
+            </dt>
+            <dd>{format.money(cents)}</dd>
           </div>
         ))}
       </dl>
@@ -194,7 +167,7 @@ function Monthly() {
           }}
         />
       ) : (
-        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 text-[15px]">
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 text-[14px]/6">
           <span className="text-dim">
             {included ? t('credit.vatSummaryIncluded') : t('credit.vatSummaryExcluded', { rate })}
           </span>
@@ -208,7 +181,7 @@ function Monthly() {
           </LinkButton>
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -227,7 +200,7 @@ function VatForm({ onClose }: { onClose: () => void }) {
   return (
     <form
       noValidate
-      className="mt-3 flex flex-col gap-3"
+      className="mt-4 flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         setChecked(true)
@@ -258,7 +231,7 @@ function VatForm({ onClose }: { onClose: () => void }) {
             <Input
               {...field}
               inputMode="decimal"
-              className="tabular-nums"
+              className="bg-raised"
               value={rate}
               onChange={(event) => {
                 setRate(event.target.value)
@@ -269,155 +242,149 @@ function VatForm({ onClose }: { onClose: () => void }) {
       )}
       <ErrorText error={error} />
       <div className="flex flex-wrap gap-2">
-        <Button primary type="submit" disabled={busy}>
+        <Button small primary type="submit" disabled={busy}>
           {t('common.save')}
         </Button>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button small onClick={onClose}>{t('common.cancel')}</Button>
       </div>
     </form>
   )
 }
 
-function Renewals() {
+/** The verdict, and one column for each renewal. */
+function Outlook() {
   const { t } = useTranslation()
   const format = useFormat()
-  const { credit, servers } = useAppState()
-  const { renewals, gap, estimateCents } = credit
-  const isGap = (index: number): boolean =>
-    gap !== null && index === renewals.findIndex(({ afterCents }) => afterCents !== null && afterCents < 0)
-  const cell = 'h-10.5 border-t border-line pr-4'
-  const number = 'pr-0 text-right whitespace-nowrap tabular-nums'
+  const { credit } = useAppState()
+  const problem = useCreditProblem()
+  const huge = useMedia('(min-width: 2300px)')
+  const narrow = useMedia('(max-width: 1100px)')
+  const { renewals, estimateCents, gap } = credit
+  const shown = columns(renewals, gap, huge ? 8 : narrow ? 3 : 5)
+  const last = shown.at(-1)?.renewal
+
+  const say = (): { verdict: string; detail?: string; text: string } => {
+    if (renewals.length === 0)
+      return estimateCents !== null && estimateCents < 0
+        ? { verdict: t('credit.ranOutTitle'), text: t('credit.ranOut') }
+        : { verdict: t('credit.noCostsTitle'), text: t('credit.noCosts') }
+    if (estimateCents === null) return { verdict: t('credit.noBalanceTitle'), text: t('credit.noBalanceText') }
+    if (problem) {
+      const parts = [t('credit.addBefore', { amount: problem.amount })]
+      if (last?.afterCents != null && -last.afterCents > (gap?.missingCents ?? 0))
+        parts.push(t('credit.coversAll', { amount: format.money(-last.afterCents), date: format.date(last.date, true) }))
+      return { verdict: problem.verdict, detail: problem.detail, text: parts.join(' ') }
+    }
+    if (!renewals.some(({ paidFromCredit }) => paidFromCredit))
+      return { verdict: t('credit.covered'), text: t('credit.allSeparate') }
+    return {
+      verdict: t('credit.covered'),
+      text: last
+        ? t('credit.coveredUntil', { date: format.date(last.date, true), amount: format.money(last.afterCents ?? 0) })
+        : ''
+    }
+  }
+  const { verdict, detail, text } = say()
 
   return (
-    <Main wide focusable>
-      <PageTitle title={t('credit.next')} detail={t('credit.nextDetail')} />
-      {renewals.length === 0 ? (
-        <p className="mt-5 text-dim">{servers.length === 0 && t('credit.noServers')}</p>
-      ) : (
-        <>
-          {estimateCents !== null && <Steps />}
-          <table className={cn('w-full border-collapse text-left', estimateCents === null && 'mt-5')}>
-            <thead className="text-[15px] text-dim">
-              <tr>
-                <th className="h-8 pr-4 font-normal">{t('credit.date')}</th>
-                <th className="h-8 pr-4 font-normal">{t('credit.renewal')}</th>
-                <th className="h-8 text-right font-normal">{t('credit.costColumn')}</th>
-                <th className="h-8 pl-4 text-right font-normal">{t('credit.after')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {renewals.map((renewal, index) => (
-                <tr key={`${renewal.serverId}-${renewal.date}`} className={cn(isGap(index) && 'text-slow')}>
-                  <td className={cn(cell, 'w-28 whitespace-nowrap')}>{format.date(renewal.date)}</td>
-                  <td className={cn(cell, 'wrap-anywhere')}>
-                    {isGap(index) ? `${renewal.name}, ${t('credit.notCovered')}` : renewal.name}
-                  </td>
-                  <td className={cn(cell, number)}>{format.money(renewal.costCents)}</td>
-                  <td className={cn(cell, number, 'pl-4')}>
-                    {renewal.afterCents === null ? '–' : format.money(renewal.afterCents)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
+    <Main focusable>
+      <Top title={t('nav.credit')} />
+      <Say verdict={verdict} detail={detail} tone={problem?.tone ?? (credit.level === 'red' ? 'down' : 'normal')}>
+        {text}
+      </Say>
+      {shown.length > 0 && <Run shown={shown} />}
     </Main>
   )
 }
 
-/** The balance going down step by step, renewal after renewal. */
-function Steps() {
+interface Column {
+  renewal: Renewal
+  uncovered: boolean
+  /** Renewals left out just before this one, for lack of space. */
+  skipped: number
+}
+
+/** The next renewals that fit. The first one not covered is always there. */
+function columns(renewals: readonly Renewal[], gap: { date: string } | null, count: number): Column[] {
+  const first = gap
+    ? renewals.findIndex(({ paidFromCredit, afterCents }) => paidFromCredit && afterCents !== null && afterCents < 0)
+    : -1
+  const places = renewals.slice(0, count).map((_, index) => index)
+  const skipped = first >= count ? first - count + 1 : 0
+  if (skipped > 0) places[places.length - 1] = first
+  return places.flatMap((place, index) => {
+    const renewal = renewals[place]
+    if (!renewal) return []
+    return [{ renewal, uncovered: place === first, skipped: index === places.length - 1 ? skipped : 0 }]
+  })
+}
+
+function Run({ shown }: { shown: readonly Column[] }) {
   const { t } = useTranslation()
   const format = useFormat()
-  const now = useNow(60_000)
-  const { credit } = useAppState()
-  const box = useRef<HTMLDivElement>(null)
-  const { width, height } = useSize(box)
-  const start = credit.estimateCents ?? 0
-  const today = localDate(new Date(now))
+  const { estimateCents, level } = useAppState().credit
+  const known = estimateCents !== null
+  const amounts = [estimateCents, ...shown.map(({ renewal }) => renewal.afterCents)].map((cents) => cents ?? 0)
+  const highest = Math.max(1, ...amounts.map(Math.abs))
+  const height = (cents: number): string => `${Math.max(4, (Math.abs(cents) / highest) * 78)}%`
+  /** The dashed line starts where the money ends. */
+  const edge = (index: number): boolean => (amounts[index] ?? 0) >= 0 && (amounts[index + 1] ?? 0) < 0
 
-  // Renewals of the same day are one step: labels would cover each other.
-  const steps = new Map<string, number>()
-  for (const { date, afterCents } of credit.renewals) steps.set(date, afterCents ?? 0)
-  const points = [...steps].map(([date, after]) => ({ date, after, day: daysBetween(today, date) }))
-  const lastDay = Math.max(1, points.at(-1)?.day ?? 1)
-  const horizon = (lastDay * 64) / 60
-
-  const high = Math.max(start, 100) * 1.1
-  const x = (day: number): number => (day / horizon) * width
-  /** In a narrow chart the last amount goes under its point, where there is more space. */
-  const crowded = (index: number): boolean => {
-    const day = points[index]?.day ?? 0
-    return day > horizon * 0.84 && x(day) - x(points[index - 1]?.day ?? 0) < 140
-  }
-  const lowest = Math.min(0, points.at(-1)?.after ?? 0)
-  // Then it needs some room above the dates.
-  const low = crowded(points.length - 1) ? lowest - (high - lowest) * 0.2 : lowest * 1.05
-  const y = (cents: number): number => ((high - cents) / (high - low || 1)) * height
-  const line = `M0 ${y(start)}${points.map(({ day, after }) => `H${x(day)}V${y(after)}`).join('')}H${width}`
-  const first = points.findIndex(({ after }) => after < 0)
-  const uncovered = points.slice(first)
-  const area =
-    first < 0
-      ? null
-      : `M${x(uncovered[0]?.day ?? 0)} ${y(0)}${uncovered.map(({ day, after }) => `H${x(day)}V${y(after)}`).join('')}H${width}V${y(0)}z`
-
-  /** Labels too close to the one before are left to the table. */
-  const room = (index: number): boolean => {
-    const previous = points[index - 1]
-    const point = points[index]
-    return !previous || !point || x(point.day) - x(previous.day) > 58
-  }
+  const column = (cents: number | null) =>
+    cents !== null && (
+      <div className="column" style={cssVariables({ '--height': height(cents) })}>
+        <b>{format.money(cents)}</b>
+        <i />
+      </div>
+    )
 
   return (
-    <div
-      ref={box}
-      role="img"
-      aria-label={t('credit.chartLabel')}
-      className="relative my-8.5 h-[clamp(170px,calc(100vh-512px),440px)] flex-none wide:h-[clamp(300px,calc(100vh-620px),760px)]"
-    >
-      {width > 0 && (
-        <>
-          <svg width={width} height={height} aria-hidden="true" className="draw-line block overflow-visible">
-            {area !== null && <path d={area} className="fill-slow" fillOpacity=".12" />}
-            <path d={`M0 ${y(0)}H${width}`} className="stroke-control" />
-            <path d={line} className="fill-none stroke-trace" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-          </svg>
-          {points.map(({ date, day, after }, index) => {
-            const bad = index === first
-            const end = day > horizon * 0.84
-            return (
-              <div key={date} aria-hidden="true" className="whitespace-nowrap tabular-nums">
-                <span className="absolute" style={{ left: x(day), top: y(after) }}>
-                  <i
-                    className={cn(
-                      'absolute rounded-full',
-                      bad ? '-top-1.5 -left-1.5 size-3 bg-slow' : '-top-[4.5px] -left-[4.5px] size-2.25 bg-ink'
-                    )}
-                  />
-                  <span className={cn(
-                      'absolute text-[15px]/[20px]',
-                      end ? 'right-2.5' : 'left-2.5',
-                      crowded(index) ? 'top-1' : '-top-6.25',
-                      bad && 'text-slow'
-                    )}>
-                    {format.money(after)}
-                  </span>
-                </span>
-                {room(index) && (
-                  <span
-                    className="absolute -bottom-7 -translate-x-1/2 text-[14px]/[20px] text-dim"
-                    style={{ left: x(day) }}
-                  >
-                    {format.date(date)}
-                  </span>
-                )}
+    <section aria-labelledby="run-title" className="contents">
+      <h2 id="run-title" className="sr-only">
+        {t('credit.next')}
+      </h2>
+      <ol
+        className={cn('run', !known && 'plain', level === 'red' && 'urgent')}
+        style={cssVariables({ '--days': shown.length + (known ? 1 : 0) })}
+      >
+        {known && (
+          <li className={cn('day', estimateCents < 0 && 'negative', edge(0) && 'edge')}>
+            {column(estimateCents)}
+            <div className="dot" />
+            <div>
+              <h3>{t('time.today')}</h3>
+              <p>{t('credit.balanceNow')}</p>
+            </div>
+          </li>
+        )}
+        {shown.map(({ renewal, uncovered, skipped }, index) => {
+          const { costId, projectId, projectName, name, date, costCents, paidFromCredit, afterCents } = renewal
+          return (
+            <li
+              key={`${projectId ?? ''} ${costId} ${date}`}
+              data-uncovered={uncovered || undefined}
+              className={cn(
+                'day',
+                afterCents !== null && afterCents < 0 && 'negative',
+                known && edge(index + 1) && 'edge',
+                uncovered && 'first',
+                !paidFromCredit && 'separate'
+              )}
+            >
+              {column(afterCents)}
+              <div className="dot" />
+              <div>
+                <h3>{format.date(date, true)}</h3>
+                <p className="what">{projectName ?? t('credit.noProject')}</p>
+                <p>{`${name}, ${format.money(costCents)}`}</p>
+                {uncovered && <p className="state">{t('credit.notCovered')}</p>}
+                {!paidFromCredit && <p className="state">{t('credit.separately')}</p>}
+                {skipped > 0 && <p>{t('credit.skipped', { count: skipped })}</p>}
               </div>
-            )
-          })}
-        </>
-      )}
-    </div>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

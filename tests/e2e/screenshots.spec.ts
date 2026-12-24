@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test'
 import { openSettings, test } from './launch'
 
-// Pictures of the screens that are not in the design, with invented data.
+// Pictures of the app, with invented data: the screens the design does not have, and the main ones.
 // They are made only on request: `npm run screenshots`.
 test.skip(!process.env['SCREENSHOTS'], 'Only with npm run screenshots')
 const demo = (scenario: string) => [`--demo=${scenario}`, '--now=2027-03-03T14:32:00', '--force-device-scale-factor=1']
 
-async function picture(page: Page, name: string, width = 1340, height = 810): Promise<void> {
+async function picture(page: Page, name: string, width = 1920, height = 1080): Promise<void> {
   const session = await page.context().newCDPSession(page)
   await session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
   await page.mouse.move(0, height - 1)
@@ -15,29 +15,46 @@ async function picture(page: Page, name: string, width = 1340, height = 810): Pr
 
 test.describe('with one project down', () => {
   test.use({ switches: demo('down') })
-  test('home, filters and forms', async ({ page }) => {
+  test('home, credit and forms', async ({ page }) => {
     await picture(page, 'home')
     await picture(page, 'home-800', 800, 560)
     await picture(page, 'home-2560', 2560, 1440)
-    await picture(page, 'home')
-    await page.getByRole('combobox', { name: 'Filter by server' }).selectOption('vps-alpha')
-    await page.getByRole('button', { name: /^Testing \d/ }).click()
-    await picture(page, 'home-filters')
-    await page.getByRole('button', { name: 'Write a note' }).click()
-    await page.getByRole('textbox', { name: 'Notes' }).fill('## Before a release\n- Update the *what’s new* page')
-    await picture(page, 'notes-editor')
+    await page.keyboard.press('Control+2')
+    await picture(page, 'credit')
+    await picture(page, 'credit-800', 800, 560)
+    await picture(page, 'credit-2560', 2560, 1440)
+    await page.getByRole('button', { name: 'I topped up' }).click()
+    await picture(page, 'credit-top-up')
     await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'VAT: Change' }).click()
+    await page.getByRole('button', { name: 'Added to prices' }).click()
+    await picture(page, 'credit-vat')
+    await page.keyboard.press('Control+1')
     await page.getByRole('button', { name: 'Edit project' }).click()
-    await picture(page, 'project-edit', 1340, 1100)
+    await picture(page, 'project-edit')
+    await page.getByRole('button', { name: 'Delete project' }).click()
+    await picture(page, 'project-delete')
   })
 })
 
 test.describe('when all is well', () => {
   test.use({ switches: demo('good') })
-  test('a bot without an address, and settings', async ({ page }) => {
+  test('a bot without an address, notes and settings', async ({ page }) => {
     await page.getByRole('button', { name: /^Beacon\b/ }).click()
     await picture(page, 'project-signal')
+    await page.getByRole('button', { name: /^(Write a note|Edit notes)$/ }).click()
+    await page.getByRole('textbox', { name: 'Notes' }).fill('## Before a release\n- Update the *what’s new* page')
+    await picture(page, 'notes-editor')
+    await page.keyboard.press('Escape')
     await openSettings(page, 'General')
     await picture(page, 'settings-general')
+  })
+})
+
+test.describe('with nothing yet', () => {
+  test.use({ switches: demo('empty') })
+  test('credit without costs', async ({ page }) => {
+    await page.keyboard.press('Control+2')
+    await picture(page, 'credit-empty')
   })
 })

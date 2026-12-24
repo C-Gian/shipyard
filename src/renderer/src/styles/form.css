@@ -1,0 +1,57 @@
+/* One form for adding and editing. On a wide window the second half goes beside the first. */
+.form {
+  display: grid;
+  gap: 32px var(--edge);
+  margin-top: var(--block);
+}
+.form > div {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 32px;
+}
+@media (min-width: 1401px) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form > .wide {
+    grid-column: span 2;
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 32px 16px;
+}
+.cost-editor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+.cost-editor .cost-name {
+  grid-column: 1 / -1;
+}
+.cost-editor .cost-end {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+@media (min-width: 2300px) {
+  .cost-editor {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  }
+  .cost-editor .cost-name {
+    grid-column: auto;
+  }
+}
+@media (max-width: 1000px) {
+  .cost-editor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

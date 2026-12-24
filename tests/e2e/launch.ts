@@ -41,7 +41,7 @@ export async function setSize(page: Page, width: number, height: number): Promis
 
 /** Settings, on one of its sections. */
 export async function openSettings(page: Page, section: string): Promise<void> {
-  await page.keyboard.press('Control+4')
+  await page.keyboard.press('Control+3')
   await page.getByRole('complementary').getByRole('button', { name: section }).click()
 }
 

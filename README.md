@@ -1,16 +1,18 @@
 # Shipyard
 
-A Windows 10 and 11 desktop dashboard that shows personal software projects at a glance: what they are, how far along they are, whether the online ones are alive, where they run and what they cost.
+A Windows 10 and 11 desktop dashboard that shows personal software projects at a glance: what they are, how far along they are, whether the online ones are alive and what they cost.
 
 ![Home: a project that is down, with its response time](docs/screenshots/home.png)
 
 <sub>Every name, number and address in the pictures is invented.</sub>
 
-- **Projects** by status, with type and health readable at a glance, search, filters and Markdown notes. From your GitHub repositories, or just the name of an idea.
+- **Projects** by status, with type and health readable at a glance, search and Markdown notes. A name is enough to start; the GitHub repository is an optional link.
 - **Health** of what is online: response time every minute while Shipyard is open, [Healthchecks.io](https://healthchecks.io) for bots, and optionally [UptimeRobot](https://uptimerobot.com) for the 30-day history.
-- **Servers and credit:** what runs where, the next renewals, and a warning before the prepaid credit is not enough.
+- **Costs and credit:** what each project costs, the next renewals, and a warning before the prepaid credit is not enough.
 - **Two PCs:** your data lives in a private GitHub repository of yours. It works offline, and nothing is overwritten silently.
 - English and Italian. No account, no telemetry.
+
+![Credit: the balance after each renewal, and the first one it does not cover](docs/screenshots/credit.png)
 
 It reads and shows: it never commits to your projects, and never enters your servers. The details are in [the specification](docs/SPEC.md).
 
@@ -34,13 +36,15 @@ Install Shipyard only from this repository's Releases page. The installer is bui
 
 Settings > Updates > **Check for updates**. Shipyard downloads the new version from this repository's Releases and installs it when you choose **Restart to update**. Your data stays where it is.
 
+If you use Shipyard on two PCs, **update both**. Version 0.10 keeps costs inside projects: an older version shows those projects as "newer" and does not touch them.
+
 ## Connect your data
 
 All of this can wait: demo mode and projects written by hand work without it.
 
 1. **Create a private repository** on GitHub for the data, for example `shipyard-data`. It can be empty. Shipyard refuses a public one.
 2. **Create the data token.** GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token. Under *Repository access* choose *Only select repositories* and that repository. Under *Permissions* add **Contents: Read and write**. *Metadata: Read-only* is added by itself.
-3. **Create the reading token** in the same way, with *All repositories* and **Contents: Read-only**.
+3. Optional: **create the reading token** in the same way, with **Contents: Read-only** on the repositories whose latest release you want to see.
 4. In Shipyard, paste them on the first screen, or later in **Settings > Connections**.
 5. Optional: in Healthchecks.io, *Project settings > API access*, create the **read-only** key. In UptimeRobot, *Integrations & API*, create the **read-only** key.
 
@@ -50,7 +54,7 @@ Tokens are encrypted with your Windows account, stay on that PC and are never sh
 
 | What | Where |
 |---|---|
-| Projects, servers, credit | Your private repository, one JSON file each |
+| Projects, costs, credit | Your private repository, one JSON file each |
 | Copy for working offline, history, encrypted tokens | `%APPDATA%\Shipyard` on each PC |
 
 ## Development

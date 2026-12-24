@@ -5,7 +5,6 @@ import type { ConflictView } from '../../../shared/state'
 import { ErrorText } from '@/components/layout'
 import { SettingsRow, SettingsRows } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
-import { LinkButton } from '@/components/ui/link-button'
 import { useFormat } from '@/lib/format'
 import { useAction } from '@/lib/hooks'
 import { run, useAppState } from '@/lib/state'
@@ -15,8 +14,7 @@ type FieldName = keyof typeof en.data.field
 export function DataSettings() {
   const { t } = useTranslation()
   const format = useFormat()
-  const { mode, sync, settings } = useAppState()
-  const heading = 'mt-7 text-[18px]/[24px]'
+  const { mode, sync } = useAppState()
   const time = sync.lastAt === null ? '' : format.time(new Date(sync.lastAt))
 
   return (
@@ -47,7 +45,7 @@ export function DataSettings() {
       </SettingsRows>
       {sync.broken.length > 0 && (
         <>
-          <h2 className={heading}>{t('data.broken')}</h2>
+          <h2 className="section-title mt-8">{t('data.broken')}</h2>
           <SettingsRows>
             {sync.broken.map(({ path, reason }) => (
               <SettingsRow
@@ -58,19 +56,6 @@ export function DataSettings() {
             ))}
           </SettingsRows>
         </>
-      )}
-      <h2 className={heading}>{t('data.ignored')}</h2>
-      {settings.ignoredRepositories.length === 0 ? (
-        <p className="mt-1.5 text-dim">{t('data.ignoredNone')}</p>
-      ) : (
-        <SettingsRows>
-          {settings.ignoredRepositories.map((fullName) => (
-            <div key={fullName} className="flex items-center justify-between gap-4 border-t border-line py-2.5">
-              <span className="min-w-0 truncate">{fullName}</span>
-              <LinkButton onClick={() => void run({ type: 'repository/restore', fullName })}>{t('data.restore')}</LinkButton>
-            </div>
-          ))}
-        </SettingsRows>
       )}
     </>
   )
@@ -127,18 +112,18 @@ function Conflict({ conflict }: { conflict: ConflictView }) {
   }
   const side = (title: string, value: Fields | null, text: string | null, action: ReactNode) => (
     <section className="min-w-0">
-      <h3 className="mb-2 text-[17px]">{title}</h3>
+      <h3 className="mb-2">{title}</h3>
       {text === null ? (
-        <p className="mb-3 text-dim">{t('data.deleted')}</p>
+        <p className="mb-4 text-dim">{t('data.deleted')}</p>
       ) : value === null ? (
-        <pre className="scroll-y mb-3 max-h-60 rounded-sm bg-code px-3 py-2 font-sans text-[15px] wrap-anywhere whitespace-pre-wrap select-text">
+        <pre className="scroll-y mb-4 max-h-60 rounded-sm bg-raised px-4 py-2 font-sans text-[14px]/6 wrap-anywhere whitespace-pre-wrap select-text">
           {text}
         </pre>
       ) : (
-        <dl className="mb-3 flex flex-col gap-2">
+        <dl className="mb-4 flex flex-col gap-2">
           {keys.map((key) => (
             <div key={key}>
-              <dt className="text-[15px]/[20px] text-dim">{t(`data.field.${key}`)}</dt>
+              <dt className="text-[14px]/6 text-dim">{t(`data.field.${key}`)}</dt>
               <dd className="scroll-y max-h-40 wrap-anywhere whitespace-pre-wrap select-text">{show(value[key])}</dd>
             </div>
           ))}
@@ -155,8 +140,8 @@ function Conflict({ conflict }: { conflict: ConflictView }) {
   )
 
   return (
-    <div role="group" aria-label={name} className="mt-4.5 max-w-190 border-t border-line pt-4">
-      <h2 className="text-[18px]/[24px] text-slow">{t('data.conflict', { name })}</h2>
+    <div role="group" aria-label={name} className="mt-8 border-t border-line pt-4 large:max-w-[1376px]">
+      <h2 className="section-title text-slow">{t('data.conflict', { name })}</h2>
       <p className="mb-4 text-dim">{t('data.conflictDetail')}</p>
       <div className="grid gap-x-8 gap-y-6 medium:grid-cols-2">
         {side(t('data.mine'), mine, conflict.mine, keep('mine', t('data.keepMine')))}

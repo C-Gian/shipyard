@@ -1,8 +1,8 @@
 import { isMonitored, type Project } from '../../shared/model'
-import { noHealth, noToken, type ConnectionsView, type HealthView, type HistoryView, type ReleaseView, type RepositoryView, type SignalView, type SyncView } from '../../shared/state'
+import { noHealth, noToken, type ConnectionsView, type HealthView, type HistoryView, type ReleaseView, type SignalView, type SyncView } from '../../shared/state'
 import { DataStore, paths, serialize } from '../data/dataStore'
 import type { Workspace } from '../workspace'
-import { demoData, demoRepositories, type DemoData, type DemoScenario } from './demoData'
+import { demoData, type DemoData, type DemoScenario } from './demoData'
 
 const checkEveryMs = 60_000
 
@@ -30,7 +30,6 @@ export class DemoWorkspace implements Workspace {
     this.store = new DataStore(
       [
         ...data.projects.map((project) => [paths.project(project.id), saved(project)] as const),
-        ...data.servers.map((server) => [paths.server(server.id), saved(server)] as const),
         [paths.billing, saved(data.billing)] as const,
         [paths.settings, saved(data.settings)] as const
       ].map(([path, entry]) => [path, entry]),
@@ -54,20 +53,6 @@ export class DemoWorkspace implements Workspace {
   release(project: Project): ReleaseView | null {
     if (project.version.source !== 'manual' || project.version.value === '') return null
     return { version: project.version.value, publishedAt: this.#data.releases.get(project.id) ?? null }
-  }
-
-  repositories(): RepositoryView[] {
-    return demoRepositories.map(([name, hours]) => ({
-      fullName: `example/${name}`,
-      updatedAt: new Date(this.now().getTime() - hours * 3_600_000).toISOString()
-    }))
-  }
-
-  newRepositories(): string[] {
-    const { projects, settings } = this.store.read()
-    const name = 'example/shoreline-notes'
-    const known = settings.ignoredRepositories.includes(name) || projects.some((p) => p.repository === name)
-    return known || this.scenario === 'empty' ? [] : [name]
   }
 
   signals(): SignalView[] {

@@ -120,8 +120,6 @@ export class FakeServices {
       pushed_at: repo.pushedAt
     })
     if (path === '/' || path === '/user') return [200, {}]
-    if (path === '/user/repos')
-      return [200, token === githubToken ? [...this.repos].map(([name, repo]) => describe(name, repo)) : []]
 
     const match = /^\/repos\/([^/]+\/[^/]+)(?:\/(.*))?$/.exec(path)
     const name = match?.[1] ?? ''

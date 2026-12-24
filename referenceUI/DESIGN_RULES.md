@@ -1,171 +1,202 @@
 # Shipyard: regole di design
 
-Riferimento unico per l'interfaccia di Shipyard (Electron, React, Tailwind, shadcn/ui). Aspetto e comportamento sono in `prototype.html`, le immagini in `screens/`. Qui ci sono i valori esatti. Se prototipo e regole non coincidono, chiedi: non scegliere in silenzio.
+Riferimento unico per l'interfaccia di Shipyard (Electron, React, Tailwind, shadcn/ui). **Sostituisce ogni versione precedente.** Aspetto e comportamento sono in `prototype.html`, le immagini in `screens/`. Se prototipo e regole non coincidono, chiedi: non scegliere in silenzio.
 
-Il prototipo è HTML e JavaScript semplice con dati inventati. È un riferimento visivo: non copiarne il codice.
+**Dopo il prototipo** il comportamento è cambiato: niente server, costi dentro i progetti, repository facoltativa. Queste regole sono aggiornate; `prototype.html` e `screens/` mostrano ancora la pagina Servers e valgono solo per l'aspetto. La vista Machine arriva con la versione 0.11. L'elenco delle differenze è in fondo a `docs/SPEC.md`.
 
-## 1. Principi
+Il prototipo è un riferimento visivo con dati inventati: non copiarne il codice.
+
+## 1. L'idea
 
 1. **Elenco a sinistra, una cosa sola a destra.** Vale per ogni pagina.
-2. **Un numero enorme, una frase normale che lo spiega, un solo grafico.** Prima si legge, poi si ammira.
-3. **Il colore compare solo se dice qualcosa.** Tutto il resto è in scala di grigi.
-4. **La salute si capisce senza colore:** ogni valore ha una forma e una parola.
-5. **PC senza rete non vuol dire progetti giù.** Mai rosso in quel caso.
-6. **Shipyard mostra soltanto.** I pulsanti aprono indirizzi nel browser. Nessuna azione su server, commit o repository.
+2. **Prima il verdetto, a parole.** "Working normally", "Down for 23 minutes", "Credit runs out on 14 March". Sotto, una frase che dice perché.
+3. **La linea.** È l'elemento che rende unica l'app: va dal PC a Internet al progetto e si interrompe dove sta il guasto. La stessa linea mostra l'avanzamento di un progetto non ancora online, fino a quando basta il credito e i passi del primo avvio.
+4. **Il colore compare solo se dice qualcosa.** Il resto è bianco, grigio e nero.
+5. **Shipyard mostra soltanto.** I pulsanti aprono indirizzi nel browser.
 
-## 2. Colori
+## 2. Spazi e griglia
 
-| Nome | Valore | Uso |
-|---|---|---|
-| `bg` | `#090A0B` | Fondo di tutta la finestra |
-| `ink` | `#F4F5F5` | Testo principale, pulsante principale, focus |
-| `text` | `#D9DDDF` | Frasi lunghe, note |
-| `muted` | `#B2B7BA` | Testo secondario, icone, assi |
-| `disabled` | `#8B9296` | Testo dei pulsanti disabilitati |
-| `trace` | `#DDE1E3` | Linee dei grafici |
-| `line` | `#24282B` | Divisori |
-| `control` | `#6B7276` | Bordo di campi, pulsanti e scelte |
-| `row-hover` | `#15191A` | Riga sotto il mouse |
-| `row-selected` | `#24292B` | Riga scelta |
-| `button-hover` | `#1D2123` | Pulsante secondario sotto il mouse |
-| `code` | `#202426` | Fondo del codice nelle note |
-| `online` | `#55D9A5` | Solo Online e collegamento attivo |
-| `slow` | `#F2B84B` | Solo Slow, credito che non basta, token scaduto |
-| `down` | `#FF7259` | Solo Down, errori di campo, credito scoperto entro 7 giorni |
-| `win-close` | `#C42B1C` | Solo Chiudi di Windows sotto il mouse |
+**Una sola scala: 8, 16, 24, 32, 48, 64, 96px.** Nessun altro valore per margini, spazi interni e distanze.
 
-Contrasto su `bg`: `ink` 18.1:1, `text` 14.5:1, `muted` 9.8:1, `disabled` 6.3:1, `control` 4.1:1, `online` 11.2:1, `slow` 11.1:1, `down` 7.4:1. Su `row-selected`: `muted` 7.3:1, `down` 5.5:1.
+A 1920×1080:
 
-**shadcn/ui:** `--background` bg · `--foreground` ink · `--card` bg · `--popover` row-selected · `--primary` ink · `--primary-foreground` `#0A0B0C` · `--secondary` bg · `--muted-foreground` muted · `--accent` row-selected · `--border` line · `--input` control · `--ring` ink · `--destructive` down · `--radius` 8px. Solo tema scuro.
+- Barra in alto 64px. Elenco 400px, staccato 16px dal bordo sinistro e da quello inferiore, raggio 16px.
+- Area principale: 64px a sinistra e a destra, 16px sopra, 32px sotto.
+- **Tre colonne uguali**, distanza 48px. Tutto parte da una di queste tre colonne: le tre fermate della linea, lo storico (colonne 1 e 2), le note e i costi (colonna 3, sotto il progetto). La linea dell'avanzamento e le statistiche di Credit usano 4 e 6 colonne sulla stessa larghezza.
+- La navigazione parte dalla stessa verticale dell'area principale. Nell'elenco le icone partono tutte da 40px e i nomi da 80px.
+- Tra i blocchi: 48px tra nome e verdetto, 64px prima della linea, 64px prima dello storico. Dentro un blocco: 8 o 16px.
+
+**Finestra.** Si apre massimizzata, con i comandi di Windows. Minimo 800×560. Cambiano solo i passi della scala, mai le proporzioni:
+
+| Schermo | Elenco | Margini | Colonne | Tra i blocchi | Verdetto |
+|---|---|---|---|---|---|
+| largo fino a 1100 | 256px | 24px | 24px | 32px | 32/40px |
+| largo 1101–1400 | 304px | 32px | 32px | 40px | 56/64px |
+| largo 1401–1700 | 336px | 48px | 32px | 48px | 56/64px |
+| largo 1701–2299 | 400px | 64px | 48px | 64px | 72/80px |
+| largo da 2300 | 480px | 96px | 64px | 96px | 96/104px |
+| alto fino a 900 | | | | 40px | 56/64px |
+| alto fino a 760 | | | | 32px | 56/64px |
+
+Fino a 1400px sparisce la scritta "Bot, production" accanto al nome. Fino a 1100px, o alto fino a 640, i cerchi della linea sono di 48px e la pagina scorre in verticale. Mai scorrimento orizzontale.
 
 ## 3. Caratteri
 
-Solo **Geist** (`fonts/Geist.woff2`, SIL OFL), incluso nell'app e mai caricato dalla rete. Numeri con `tabular-nums`. Minimo 14px.
+Solo **Geist** (`fonts/Geist.woff2`, SIL OFL), incluso nell'app. Numeri con `tabular-nums`. Sei dimensioni, più una per gli importi:
 
 | Ruolo | Misura / interlinea | Peso | Spaziatura |
 |---|---|---|---|
-| Numero principale | 112/96px; 92/82 sotto 1280; 80/70 sotto 1000. Unità 30px | 300 | −0.07em |
-| Saldo | 76/72px; 60/58 sotto 1000 | 300 | −0.065em |
-| Parola al posto del numero | 64/68px; 48/52 sotto 1000 | 300 | −0.05em |
-| Titolo di benvenuto e stati vuoti | 52/56px; 38/42 sotto 1000 | 400 | −0.05em |
-| Riepilogo in alto a sinistra | 52/52px; parola 40px | 300 | −0.06em |
-| Titolo di pagina, nome del progetto | 34/40px | 400 | −0.035em |
-| Frase accanto al numero | 18/27px, massimo 42ch | 400 | 0 |
-| Titolo di sezione | 18/24px | 400 | 0 |
-| Marchio | 18/24px | 600 | −0.01em |
-| Nome in elenco | 17/24px | 400 | 0 |
-| Testo, pulsanti, campi, navigazione | 16/24px; pulsante principale 500 | 400 | 0 |
-| Valori ed etichette in elenco | 15/20px | 400 | 0 |
-| Assi | 14/20px | 400 | 0 |
+| Verdetto | 72/80px (vedi tabella sopra) | 400 | −0.05em |
+| Saldo | 56/64px | 400 | −0.05em |
+| Nome del progetto, titolo di pagina | 32/40px | 500 | −0.03em |
+| Importi in Credit | 24/32px | 400 | −0.025em |
+| Frase sotto il verdetto, titoli di sezione, nomi delle fermate | 20/32px | 400 | 0 |
+| Testo, elenco, pulsanti, campi | 16/24px | 400; 500 sul pulsante principale | 0 |
+| Valori in elenco, gruppi, assi, tempi sulla linea | 14px | 400 | 0 |
 
-## 4. Struttura
+Marchio: 20px, peso 600. Mai sotto 14px.
 
-- **Barra in alto, 60px.** Marchio, navigazione, ricerca 38px, Add project, comandi di Windows (46×44px). Voce attiva: linea `ink` da 2px sul bordo superiore. Trascina la finestra, tranne i controlli.
-- **Segnali nella navigazione.** Home ha il segno Down se un progetto è giù; Credit il segno Slow o Down se il credito non basta. Così si vedono da ogni pagina.
-- **Colonna sinistra** con divisore `line` a destra. L'elenco scorre da solo.
-- **Area principale:** margine 20px sopra, 24px sotto. Scorre da sola.
-- Raggio 8px; 4px per il codice; interruttore 13px. Bordi 1px. Nessuna ombra. Unico gradiente: la sfumatura sotto la linea del grafico, bianco dal 13% allo 0%.
-- Focus: contorno 2px `ink`, distanza 2px. Nei campi: bordo `ink` più contorno 1px `ink`.
+## 4. Colori
 
-**Finestra.** Si apre a 1340×810, centrata. Minimo 800×560. `frame: false`.
+| Nome | Valore | Uso |
+|---|---|---|
+| `bg` | `#08090A` | Fondo |
+| `surface` | `#101214` | Elenco, campi |
+| `raised` | `#1D2023` | Riga scelta, ricerca, pulsanti secondari |
+| `ink` | `#F5F6F6` | Testo, linea, fermate raggiunte, pulsante principale |
+| `muted` | `#A9AFB3` | Testo secondario, icone |
+| `control` | `#6F767A` | Bordo dei campi, linea tratteggiata |
+| `bar` | `#565D62` | Barre dello storico |
+| `line` | `#2A2E31` | Divisori in Settings |
+| `online` | `#4FD8A2` | Solo Online, collegamento attivo, impulso sulla linea |
+| `slow` | `#F3B94D` | Solo lento, credito che non basta, token scaduto, PC senza rete |
+| `down` | `#FF6F56` | Solo giù ed errori di campo |
 
-| Larghezza | Colonna sinistra | Margini area | Cosa cambia |
-|---|---|---|---|
-| 800–999 | 264px | 24px | Ricerca e Add project diventano icone; la ricerca si apre a 150px. Pulsanti sotto il nome, frase sotto il numero, dettagli sotto le note |
-| 1000–1279 | 320px | 32px | Ricerca 200px |
-| 1280–1799 | 392px | 52px sinistra, 48px destra | Misura di riferimento |
-| da 1800 | 440px | 64px | In Home una terza colonna di 440px: altri progetti sullo stesso server, interruzioni, prossimi rinnovi. Nelle altre pagine contenuto fino a 1800px |
+Contrasto su `bg`: `ink` 18.4:1, `muted` 9.0:1, `control` 4.3:1, `online` 11.1:1, `slow` 11.3:1, `down` 7.3:1. Su `raised`: `ink` 15.1:1, `muted` 7.4:1, `down` 6.0:1.
 
-Il grafico usa l'altezza libera: `clamp(150px, altezza − 584px, 440px)`; da 1800px di larghezza `clamp(300px, altezza − 620px, 760px)`. I caratteri non crescono con la finestra. Mai scorrimento orizzontale.
+shadcn/ui: `--background` bg · `--foreground` ink · `--card` surface · `--popover` raised · `--primary` ink · `--primary-foreground` bg · `--secondary` raised · `--muted-foreground` muted · `--accent` raised · `--border` line · `--input` control · `--ring` ink · `--destructive` down. Solo tema scuro. Nessuna ombra, nessun gradiente decorativo.
+
+**Raggi:** 16px elenco, 8px righe e campi, 24px (pillola) pulsanti e scelte, 4px barre e codice.
 
 ## 5. Componenti
 
-**Riga dell'elenco.** 35px, lati 12px: icona 22px, nome, valore, segno di salute. Hover `row-hover`, scelta `row-selected`. Riga doppia (Servers, Settings, Add project): 60px con seconda riga 15px `muted`. Nome lungo: puntini, e nome intero nel suggerimento.
+**La linea.** Fermata: cerchio 64px, icona 28px; sotto, a 16px, nome (20px) e una riga `muted`. Tratto 2px che tocca le due fermate. Il tempo sta sopra il tratto, a 24px dalla fermata.
 
-**Ordine dei progetti.** Gruppi: Production, Testing, In progress, Planned, Paused, Archived, con il numero accanto. Nel gruppo: Down, Slow, poi gli altri.
+| Stato | Fermata | Tratto |
+|---|---|---|
+| Funziona | piena `ink` | pieno `ink`, con il tempo |
+| Lento | piena `slow` | `slow` 4px |
+| Giù | piena `down` | sfuma da `ink` a `down`, si ferma al 46% con una barretta 4×24px e "No answer" |
+| Non raggiungibile, non ancora, incerto | bordo tratteggiato `control` | tratteggiato `control` |
+| Passo già fatto | bordo pieno `ink` 2px | pieno `ink` |
 
-**Salute.** Segno da 9px.
+Dove si interrompe: PC senza rete → tutto dopo "This PC" è tratteggiato. Progetto giù → secondo tratto. La fermata di mezzo è Internet, o Healthchecks.io per i bot che mandano un segnale. Il tempo, uno solo, sta sul secondo tratto.
+
+Progetto non controllato: quattro fermate, Planned, In progress, Testing, Production, con quella attuale piena. In pausa o archiviato: tutte tratteggiate.
+
+**Storico.** 30 barre larghe 8px, una al giorno, distribuite su tutta la larghezza, alte al massimo 320px. Altezza = risposta media del giorno rispetto al giorno più lento, partendo da zero. Giorno con interruzione: `down`, a tutta altezza. Oltre 800 ms: `slow`. Oggi: `ink`. Puntando un giorno la barra diventa `ink` e la frase sopra diventa "18 February, 227 ms". Sotto, sempre: "Taller is slower, red is down".
+
+**Elenco.** Righe 40px (48 da 2300px), icona 24px, distanza 16px. Gruppi per stato con il numero a destra; nel gruppo prima giù, poi lento, poi gli altri. Riga doppia 72px. Segno di salute 8px:
 
 | Salute | Segno | Testo |
 |---|---|---|
-| Online | cerchio pieno `online` | `142 ms` |
+| Online | cerchio `online` | `142 ms` |
 | Slow | cerchio pieno a metà `slow` | `1,240 ms` |
-| Down | quadrato ruotato di 45° `down`; anche nome e icona | `Down` |
-| Unknown | cerchio tratteggiato `muted` | `Unknown` |
-| Non monitorato | nessuno | vuoto; `This PC` se è in produzione senza server |
+| Down | rombo `down`, anche nome e icona | `Down` |
+| Unknown | cerchio tratteggiato `muted` | `Not sure` |
+| Non controllato | nessuno | vuoto, o `This PC` |
 
-Soglie proposte: Slow oltre 800 ms, Down dopo 2 controlli falliti di fila. Tienile in un solo file di configurazione.
+Soglie proposte: lento oltre 800 ms, giù dopo 2 controlli falliti di fila. Tienile in un solo file.
 
-**Pulsanti.** 38px, lati 15px. Principale: fondo `ink`, testo `#0A0B0C`, hover bianco. Secondario: bordo `control`, hover `button-hover` con bordo `muted`, premuto `row-selected`. Disabilitato: bordo `line`, testo `disabled`. Un solo principale per area. Un pulsante senza indirizzo non si mostra.
+**Add project.** In fondo all'elenco di Home, sempre visibile mentre i progetti scorrono: riga 48px, fondo `raised`, raggio 8px, distanza 8px dai bordi, icona 24px allineata alle altre e testo. Non sta nella barra in alto. Senza progetti si trova solo al centro, sotto l'invito.
 
-**Campi.** 42px, lati 13px, bordo `control`. Etichetta sopra e aiuto sotto, a 6px. Errore: bordo e testo `down`, e dice come rimediare.
+**Pulsanti.** 48px, lati 24px; piccoli 40px, lati 16px. Principale `ink` con testo `bg`; secondario `raised`, sotto il mouse `#2C3034`. Un solo principale per area. Un pulsante senza indirizzo non si mostra.
 
-**Scelte (tipo, stato, lingua).** 40px, lati 13px, bordo `control`. Selezionata: fondo `ink`, testo `#0A0B0C`.
+**Campi.** 48px, lati 16px, bordo 1px `control`; a fuoco contorno 2px `ink`; errore bordo 2px e testo `down` che dice come rimediare. Etichetta e aiuto a 8px.
 
-**Interruttore.** 46×26px, cursore 18px, corsa 20px. Acceso: fondo `ink`, cursore `#0A0B0C`.
+**Scelte.** Pillole 48px; scelta: `ink` con testo `bg`. **Interruttore** 56×32px, cursore 24px.
 
-**Riga di avviso.** Nella colonna sinistra, sotto il riepilogo: bordo `line`, testo 15px, azione sottolineata. Una alla volta, in quest'ordine: token scaduto, server giù, nuovo repository.
+**Costi.** Nel dettaglio: nome a sinistra, importo a destra, sotto in `muted` il prossimo rinnovo e, se serve, "paid separately". Nel form ogni costo è un gruppo di campi separato da un divisore `line`, con "Remove" in fondo e "Add a cost" sotto l'ultimo.
 
-**Grafico del tempo di risposta.** 30 giorni, 4 punti al giorno, linea 1.6px. Asse da 0 a 600 ms, scala `(v / max)^0.72`; oltre 600 ms il massimo sale al centinaio successivo, e sopra 800 compare la soglia tratteggiata `slow`. Nessuna risposta: barra piena `down` larga 5px, e la linea si interrompe. Punto finale 10px. Al passaggio del mouse: linea verticale ed etichetta "18 Feb: 227 ms".
-
-**Icone.** Solo quelle in `icons/`: tratto 1.6, un contorno aperto e un punto pieno. Il disegno usa `currentColor`.
+**Icone.** Solo quelle in `icons/`, tratto 1.6, `currentColor`.
 
 ## 6. Pagine
 
-**Home.** Riepilogo "6/7 online", avviso, elenco, credito in fondo. A destra il progetto: nome, tipo e stato, pulsanti, numero, frase, grafico, note in Markdown, dettagli. Si apre sul progetto Down, altrimenti sull'ultimo guardato. Le note si modificano sul posto, con Save e Cancel.
+**Home.** Nome e pulsanti, verdetto e frase, linea, storico e note. Si apre sul progetto giù; altrimenti sull'ultimo guardato. Le note sono in Markdown e si modificano sul posto. Sotto le note i costi e, piccolo, il collegamento alla repository. Gli avvisi sono una riga sotto la ricerca: file cambiati su due PC, token scaduto, vecchio server da assegnare a un progetto.
 
-**Servers.** A sinistra i server e "This PC". A destra quanti progetti ospita e una riga per progetto (64px), tutti sulla stessa linea del tempo: puntando un giorno si confrontano i valori, e se rallentano insieme il problema è il server. Un clic apre il progetto. Sotto: costo e rinnovo.
+**Machine.** Seconda vista del progetto, solo se gira su una VPS: "Overview" e "Machine" accanto al nome. Ci si arriva anche dal nome del server sulla linea. Cambiando progetto la vista resta la stessa, se anche quello è su VPS.
 
-**Credit.** A sinistra saldo stimato, quanto ricaricare e perché, "I topped up" e "Correct balance" (il campo si apre sul posto, senza finestre), spesa mensile. A destra il saldo che resta dopo ogni rinnovo, a gradini, e la tabella con gli stessi numeri. Primo rinnovo scoperto in `slow`, area sotto zero `slow` al 12%.
-
-- Saldo dopo un rinnovo = saldo stimato meno la somma dei rinnovi fino a quella data.
-- Credito in `slow` se un rinnovo è scoperto entro 30 giorni, in `down` entro 7.
-
-**Settings.** General (lingua, avvio con Windows, demo), Connections (token con soli 4 caratteri finali; il valore intero non torna mai nell'interfaccia), Updates (aggiornata, controllo, disponibile, download con percentuale, pronta). L'app si riavvia solo dopo un clic.
-
-**Add project.** A sinistra "Without a repository" e i repository GitHub con ricerca. A destra nome, tipo, stato, indirizzo da controllare. Il cursore parte dal nome e lo stato è Planned: per salvare un'idea bastano il nome e Invio.
-
-**Primo avvio.** Tre passi: GitHub, server, credito. Ognuno si può saltare. "Try demo mode" è sempre visibile.
-
-## 7. Situazioni
+- **Verdetto:** "Plenty of room", oppure la risorsa più in difficoltà e chi la usa di più: "Memory is almost full. Quayside uses 512 MB of 1 GB."
+- **Tre colonne:** Memory, Disk, Processor. Ognuna: titolo 20px, percentuale 56/64px, quanto resta, 30 tacche, elenco con i valori, ultime 24 ore.
+- **Tacche:** 30, larghe 8px, alte 64px, ognuna vale 1/30 del totale. Prima questo progetto `ink`, poi gli altri `#8D959A`, il sistema `#4A5156`, il libero solo bordo `control`. Un progetto in funzione ha sempre almeno una tacca. Righe dell'elenco 32px.
+- **Ultime 24 ore:** 24 barre larghe 8px, alte 96px, scala fissa da 0 a 100%. Puntando un'ora, la stessa ora si legge in tutte e tre le colonne.
+- **Soglie:** `slow` dall'80%, `down` dal 95%. Per il processore solo se dura almeno 10 minuti.
+- **In Overview**, se una risorsa supera la soglia, sotto il nome del server compare "Memory almost full" in `slow` e la frase del verdetto lo cita. Non dire che è la causa: Shipyard non può saperlo.
+- **Disco:** i mesi rimasti si calcolano dalla crescita degli ultimi 30 giorni. Con meno di 7 giorni di dati non si mostrano.
 
 | Situazione | Cosa si vede |
 |---|---|
-| Tutto a posto | "7/7", nessun rosso né ambra |
-| Server giù | Avviso "vps-beta isn't responding", progetti coinvolti Down, la frase nomina il server |
-| PC senza rete | "Offline, last check at 14:32", segni Unknown, ultimi valori in grigio |
-| Token scaduto | Avviso con "Renew", segno in Settings. La salute continua a funzionare |
-| Caricamento | Elenco subito, "–" al posto dei valori. Nessuna rotella |
+| Server giù | "No readings for 23 minutes", ultimi valori in `muted` |
+| PC senza rete | "This PC is offline", ultimi valori in `muted` |
+| Macchina non collegata | "Not connected yet", spiegazione e "Connect vps-beta" |
+| Caricamento | "–" al posto dei valori, tacche vuote |
+
+**Da dove arrivano i dati.** Il controllo dell'indirizzo dice solo se un progetto risponde: per vedere dentro la macchina serve un accesso in **sola lettura** alla VPS. La scelta tecnica va fatta prima di implementare. Le credenziali stanno cifrate sul PC, mai nel repository.
+
+**Navigazione.** Accanto a Home "1 down" se serve; accanto a Credit sempre il saldo, `slow` o `down` se non basta. Così i problemi si vedono da ogni pagina. Se il credito non basta, la frase completa è nella barra (da 1701px) o subito sotto, in ogni pagina tranne Credit.
+
+**Credit.** A sinistra saldo, "I topped up", "Correct balance" (il campo si apre sul posto) e spesa mensile. A destra quando finisce, che cosa non si rinnova e quanto aggiungere; poi una colonna per rinnovo, con progetto, costo e importo: pieno se il saldo copre, tratteggio `slow` se manca, solo contorno tratteggiato se è pagato a parte. Il primo non coperto è colorato, `down` quando mancano 7 giorni o meno. Colonne: 5, 8 da 2300px, 3 fino a 1100px. La linea è piena finché ci sono soldi.
+
+- Saldo dopo un rinnovo = saldo stimato meno la somma dei rinnovi fino a quella data.
+- `slow` se un rinnovo è scoperto entro 30 giorni, `down` entro 7.
+
+**Settings.** General, Connections, Data, Updates. Dei token si vedono solo gli ultimi 4 caratteri. L'app si riavvia solo dopo un clic.
+
+**Add ed Edit project.** Lo stesso form, con gli stessi campi nello stesso ordine: a sinistra nome, tipo, stato, descrizione, controllo; a destra costi, collegamenti, repository, versione. Una colonna fino a 1400px. Il cursore parte dal nome e lo stato è Planned: per un'idea bastano nome e Invio. Edit è già compilato e ha "Delete project", che chiede conferma sul posto.
+
+**Primo avvio.** Tre fermate: dati, versioni, credito. Tutte saltabili. La modalità demo è sempre visibile.
+
+## 7. Situazioni
+
+| Situazione | Verdetto |
+|---|---|
+| Tutto a posto | "Working normally" |
+| Progetto giù | "Down for 23 minutes", la frase dice che il PC è in rete |
+| Il credito finisce | "Credit runs out on 14 March:", sotto progetto e costo |
+| Lento | "Slower than usual", con il tempo attuale e quello solito |
+| Incerto | "Not sure yet" |
+| PC senza rete | "This PC is offline". Mai rosso |
+| Caricamento | "Checking…", linea tratteggiata. Nessuna rotella |
+| Token scaduto | Riga sotto la ricerca con "Renew token"; la salute continua a funzionare |
 | Nessun risultato | "No project matches. Try part of a name, or press Esc to see all of them." |
-| Nessun progetto | "Add your first project." e un pulsante |
+| Nessun progetto | "Add your first project" e un pulsante |
 
-## 8. Tastiera
+## 8. Tastiera e accessibilità
 
-`/` ricerca · `Esc` svuota la ricerca, annulla una modifica o esce da Add project · frecce su e giù cambiano progetto · `Ctrl+1…4` Home, Servers, Credit, Settings. La ricerca guarda nome, tipo, server e stato; se il progetto scelto sparisce, passa al primo rimasto.
+`/` ricerca · `Esc` svuota, annulla o esce · frecce su e giù cambiano progetto · `Ctrl+1…3` le tre pagine. Focus: contorno 2px `ink`, distanza 2px. Ogni stato ha una parola e una forma, non solo un colore.
 
-## 9. Animazioni
+## 9. Movimento
 
 | Cosa | Durata |
 |---|---|
-| Cambio di contenuto: opacità da 20% a 100%, 5px dal basso | 200ms `ease-out` |
-| Linea del grafico, da sinistra | 1000ms `cubic-bezier(.3,0,.1,1)` |
-| Interruttore | 160ms `cubic-bezier(.2,0,0,1)` |
-| Colori dei pulsanti | 120ms |
-| Avanzamento del download | 160ms lineare |
+| Impulso sulla linea, da una fermata all'altra; si ferma dove la linea si rompe | 6s, `cubic-bezier(.5,0,.3,1)`, visibile per i primi 0,8s |
+| Barre dello storico, dal basso | 500ms `cubic-bezier(.2,0,0,1)` |
+| Interruttore | 160ms |
+| Colori sotto il mouse | 120ms |
 
-Con `prefers-reduced-motion: reduce` nessuna animazione. Niente altro si muove.
+L'impulso va legato ai controlli veri. Con `prefers-reduced-motion: reduce` tutto è fermo. Nient'altro si muove.
 
 ## 10. Lingue
 
-`strings.json` contiene tutti i testi, chiave inglese e traduzione italiana. L'italiano è più lungo: nessun pulsante a larghezza fissa. Importi `€6.20` / `6,20 €`, date `14 Mar` / `14 mar`, meno tipografico `−`.
+`strings.json`: chiave inglese, traduzione italiana. Nessun pulsante a larghezza fissa. Importi `€6.20` / `6,20 €`, date `14 March` / `14 marzo`, meno `−`.
 
 ## 11. Da non fare
 
-1. Usare verde, ambra o rosso per qualcosa di diverso da salute, credito, collegamenti ed errori.
-2. Aggiungere schede con bordo e ombra, vetro, bagliori, particelle.
-3. Scendere sotto 14px, o usare per il testo grigi più scuri di `disabled`.
-4. Aprire finestre di dialogo: tutto succede sul posto.
-5. Ingrandire tutto in proporzione sulle finestre grandi.
-6. Usare notifiche di Windows.
+1. Usare distanze o dimensioni di testo fuori dalle due scale.
+2. Mettere i contenuti dentro schede. L'unica superficie è l'elenco.
+3. Usare verde, ambra o rosso per decorare.
+4. Mostrare un numero senza dire cosa significa.
+5. Aprire finestre di dialogo o usare notifiche di Windows.
+6. Aggiungere bagliori, vetro, particelle, sfondi animati.
 7. Lasciare gli stili predefiniti di shadcn/ui dove qui c'è un valore.
 8. Mettere nel repository pubblico token, indirizzi, nomi o indirizzi IP reali.

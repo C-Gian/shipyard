@@ -8,9 +8,7 @@ const apiVersion = '2026-03-10'
 const repositorySchema = z.object({
   full_name: z.string(),
   private: z.boolean(),
-  default_branch: z.string(),
-  archived: z.boolean().optional(),
-  pushed_at: z.string().nullish()
+  default_branch: z.string()
 })
 const treeSchema = z.object({
   truncated: z.boolean(),
@@ -67,22 +65,6 @@ export class GitHubApi {
       if (error instanceof HttpError && error.status === 404) return null
       throw error
     }
-  }
-
-  /** The user's repositories, the last changed first. Archived ones are left out. */
-  async repositories(): Promise<{ fullName: string; updatedAt: string | null }[]> {
-    const all: { fullName: string; updatedAt: string | null }[] = []
-    for (let page = 1; page <= 20; page++) {
-      const found = await readJson(
-        await this.#send(`/user/repos?per_page=100&sort=pushed&page=${page}`),
-        z.array(repositorySchema)
-      )
-      all.push(
-        ...found.filter(({ archived }) => !archived).map((r) => ({ fullName: r.full_name, updatedAt: r.pushed_at ?? null }))
-      )
-      if (found.length < 100) break
-    }
-    return all
   }
 
   /** Null when there is no published release. */

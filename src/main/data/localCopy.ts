@@ -13,7 +13,8 @@ const copySchema = z.object({
       z.object({
         base: versionSchema.nullable(),
         local: z.string().nullable().optional(),
-        conflict: z.object({ theirs: versionSchema.nullable() }).optional()
+        conflict: z.object({ theirs: versionSchema.nullable() }).optional(),
+        automatic: z.literal(true).optional()
       })
     ])
   )

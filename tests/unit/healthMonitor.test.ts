@@ -6,14 +6,14 @@ import { Connections } from '../../src/main/connections'
 import { HealthMonitor } from '../../src/main/health/healthMonitor'
 import type { Fetch } from '../../src/main/net/http'
 import { TokenVault } from '../../src/main/secrets'
-import { schemaVersion, type HealthCheck, type Project } from '../../src/shared/model'
+import { schemaVersions, type HealthCheck, type Project } from '../../src/shared/model'
 
 const github = 'https://github.example.com'
 const site = 'https://moonbot.example.com/'
 const other = 'https://pico.example.com/'
 
 const project = (id: string, healthCheck: HealthCheck, status: Project['status'] = 'production'): Project => ({
-  schemaVersion,
+  schemaVersion: schemaVersions.project,
   id,
   name: id,
   type: 'website',
@@ -21,10 +21,10 @@ const project = (id: string, healthCheck: HealthCheck, status: Project['status']
   description: '',
   repository: null,
   links: { site: null, log: null },
-  serverId: null,
   healthCheck,
   version: { source: 'manual', value: '' },
-  notes: ''
+  notes: '',
+  costs: []
 })
 const direct = (id: string, url: string, status?: Project['status']): Project => project(id, { kind: 'http', url }, status)
 

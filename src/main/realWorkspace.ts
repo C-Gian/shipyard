@@ -4,7 +4,6 @@ import type {
   HealthView,
   HistoryView,
   ReleaseView,
-  RepositoryView,
   SignalView,
   SyncView,
   TokenKind
@@ -98,14 +97,6 @@ export class RealWorkspace implements Workspace {
   release(project: Project): ReleaseView | null {
     if (project.version.source === 'github') return this.#library.release(project.repository)
     return project.version.value === '' ? null : { version: project.version.value, publishedAt: null }
-  }
-
-  repositories(): RepositoryView[] | null {
-    return this.#library.repositories(this.#sync.repositoryInUse)
-  }
-
-  newRepositories(): string[] {
-    return this.#library.newRepositories(this.store.read().settings.ignoredRepositories, this.#sync.repositoryInUse)
   }
 
   signals(): SignalView[] | null {

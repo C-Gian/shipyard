@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import {
+  costSchema,
   idSchema,
+  maxCosts,
   projectSchema,
   repositoryNameSchema,
-  serverSchema,
   vatSchema,
   webAddressSchema
 } from './model'
@@ -12,16 +13,14 @@ import { tokenKinds } from './state'
 const amount = z.int().min(-100_000_000).max(100_000_000)
 
 /** What a form sends: the id is missing for something new. */
+const costInput = z.strictObject({ ...costSchema.shape, id: costSchema.shape.id.nullable() })
 const projectInput = z.strictObject({
-  ...projectSchema.omit({ schemaVersion: true, id: true }).shape,
-  id: idSchema.nullable()
+  ...projectSchema.omit({ schemaVersion: true, id: true, serverId: true, fromServers: true, costs: true }).shape,
+  id: idSchema.nullable(),
+  costs: z.array(costInput).max(maxCosts)
 })
-const serverInput = z.strictObject({
-  ...serverSchema.omit({ schemaVersion: true, id: true }).shape,
-  id: idSchema.nullable()
-})
+export type CostInput = z.infer<typeof costInput>
 export type ProjectInput = z.infer<typeof projectInput>
-export type ServerInput = z.infer<typeof serverInput>
 
 /** Everything the interface can ask for. Validated in the main process. */
 export const commandSchema = z.discriminatedUnion('type', [
@@ -44,11 +43,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('project/save'), project: projectInput }),
   z.strictObject({ type: z.literal('project/notes'), id: idSchema, notes: z.string().max(50_000) }),
   z.strictObject({ type: z.literal('project/delete'), id: idSchema }),
-  z.strictObject({ type: z.literal('repository/ignore'), fullName: repositoryNameSchema }),
-  z.strictObject({ type: z.literal('repository/restore'), fullName: repositoryNameSchema }),
-
-  z.strictObject({ type: z.literal('server/save'), server: serverInput }),
-  z.strictObject({ type: z.literal('server/delete'), id: idSchema }),
+  /** Gives the cost of a server of version 1 to a project. */
+  z.strictObject({ type: z.literal('server/assign'), serverId: idSchema, projectId: idSchema }),
 
   z.strictObject({ type: z.literal('billing/top-up'), cents: amount.min(1) }),
   z.strictObject({ type: z.literal('billing/correct'), cents: amount }),
@@ -78,7 +74,6 @@ export const commandErrors = [
   'broken-file',
   'conflict',
   'not-found',
-  'server-in-use',
   'no-encryption',
   'not-in-demo',
   'offline',

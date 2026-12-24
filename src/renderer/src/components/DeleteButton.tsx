@@ -35,10 +35,10 @@ export function DeleteButton({ label, question, command, onDeleted }: DeleteButt
       </Button>
     )
   return (
-    <div role="alertdialog" aria-label={label} className="mt-3 w-full border-t border-line pt-4.5">
-      <p className="mb-3">{question}</p>
+    <div role="alertdialog" aria-label={label} className="mt-4 w-full border-t border-line pt-4">
+      <p className="mb-4">{question}</p>
       <ErrorText error={error} />
-      <div className="mt-1 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           autoFocus
           disabled={busy}

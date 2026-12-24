@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { IconName } from '@/components/Icon'
 import { HealthMark } from '@/components/HealthMark'
-import { ErrorText, Main, PageTitle, Side } from '@/components/layout'
+import { ErrorText, Main, Side, Top, TwoLineRow } from '@/components/layout'
 import { SettingsRow, SettingsRows } from '@/components/SettingsRow'
-import { TwoLineRow } from '@/components/TwoLineRow'
 import { Button } from '@/components/ui/button'
 import { Choice, Input, Switch } from '@/components/ui/fields'
 import { UpdatesRow } from '@/components/UpdatesRow'
@@ -35,7 +34,7 @@ export function Settings({ section }: { section: SettingsSection }) {
   return (
     <>
       <Side label={t('nav.settings')}>
-        <div className="scroll-y min-h-0 flex-1 pt-3 pr-1 pb-4 pl-2 medium:pr-2 medium:pl-3 large:pr-3.5 large:pl-6">
+        <div className="list scroll-y pt-2">
           {sections.map(({ id, icon }) => (
             <TwoLineRow
               key={id}
@@ -52,7 +51,7 @@ export function Settings({ section }: { section: SettingsSection }) {
         </div>
       </Side>
       <Main key={section}>
-        <PageTitle title={t(`settings.${section}`)} />
+        <Top title={t(`settings.${section}`)} />
         {section === 'general' && <GeneralSettings />}
         {section === 'connections' && <ConnectionsSettings />}
         {section === 'data' && <DataSettings />}
@@ -148,7 +147,7 @@ function SlowThreshold() {
           aria-label={t('settings.slow')}
           aria-invalid={wrong}
           inputMode="numeric"
-          className="w-24 text-right tabular-nums"
+          className="w-24 text-right"
           value={draft ?? String(settings.slowThresholdMs)}
           onChange={(event) => {
             setDraft(event.target.value)

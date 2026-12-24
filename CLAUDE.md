@@ -5,6 +5,7 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 - Progress and how to resume: `docs/PROGRESS.md`. Choices made on the owner's behalf: `docs/DECISIONS.md`.
 - Behaviour: `docs/SPEC.md`. Appearance: `referenceUI/DESIGN_RULES.md` and `referenceUI/prototype.html`.
 - Design wins on appearance, the spec wins on behaviour. If still unclear, ask.
+- The app shows the owner's projects, not repositories. There are no servers: costs belong to projects.
 - The design is final and deliberately flat: no shadows, glow, glass or bordered cards. The known differences are listed at the end of the spec.
 
 ## Working with the owner
@@ -29,6 +30,7 @@ Windows 10/11 desktop dashboard for personal software projects. It reads and sho
 - Every IPC message is validated with Zod in the main process. All network calls start there.
 - External links open in the browser, `http` and `https` only.
 - Money is integer cents. Never persist automatic deductions.
+- Data files: the other PC may run an older version. A change it could damage raises the schema version, and a migration must be repeatable and delete nothing before the new file is saved.
 - No user-facing text in components: use i18next keys, English and Italian together.
 - The app never imports from `referenceUI/`. Copy what is needed into the app, licence permitting.
 - Demo mode makes no network calls and needs no token.

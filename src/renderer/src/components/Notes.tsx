@@ -19,7 +19,7 @@ export function Notes({ project }: { project: ProjectView }) {
     reset()
   }
   useEscape(cancel, draft !== null)
-  const title = <h2 className="mb-1.5 text-[18px]/[24px]">{t('notes.title')}</h2>
+  const title = <h2 className="section-title">{t('notes.title')}</h2>
 
   if (draft !== null)
     return (
@@ -37,20 +37,23 @@ export function Notes({ project }: { project: ProjectView }) {
           aria-label={t('notes.title')}
           aria-describedby="notes-help"
           maxLength={50_000}
+          className="h-50 huge:h-80"
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value)
           }}
         />
-        <p id="notes-help" className="mt-1.5 text-[15px]/[21px] text-dim">
+        <p id="notes-help" className="mt-2 text-[14px]/6 text-dim">
           {`${t('notes.noPasswords')} ${t('notes.markdown')}`}
         </p>
         <ErrorText error={error} />
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          <Button primary type="submit" disabled={busy}>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button small primary type="submit" disabled={busy}>
             {t('common.save')}
           </Button>
-          <Button onClick={cancel}>{t('common.cancel')}</Button>
+          <Button small onClick={cancel}>
+            {t('common.cancel')}
+          </Button>
         </div>
       </form>
     )
@@ -60,13 +63,13 @@ export function Notes({ project }: { project: ProjectView }) {
       {project.notes === '' ? (
         <>
           {title}
-          <p className="text-dim">{t('notes.empty', { name: project.name })}</p>
+          <p className="text-dim">{t('notes.empty')}</p>
         </>
       ) : (
         <Markdown text={project.notes} />
       )}
       <LinkButton
-        className="mt-2"
+        className="mt-4"
         onClick={() => {
           setDraft(project.notes)
         }}

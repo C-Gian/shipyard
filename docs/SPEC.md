@@ -1,6 +1,6 @@
 # Shipyard specification
 
-A Windows 10 and 11 desktop app that shows the owner's software projects at a glance: what they are, how far along they are, whether the online ones are alive, where they run and what they cost.
+A Windows 10 and 11 desktop app that shows the owner's software projects at a glance: what they are, how far along they are, whether the online ones are alive and what they cost.
 
 It is a dashboard: it reads and shows. It does not commit, manage tasks or access servers.
 
@@ -10,7 +10,7 @@ Electron, TypeScript (strict), React, Vite, Tailwind, shadcn/ui, Zod, i18next, V
 
 ## Look
 
-The design in `referenceUI` is final and deliberately flat. Follow it as it is: no shadows, glow, glass or bordered cards. The only gradient is the fade under the chart line, and the only motion is what `DESIGN_RULES.md` lists.
+The design in `referenceUI` is final and deliberately flat. Follow it as it is: no shadows, glow, glass or bordered cards. The only gradient is where the line breaks, and the only motion is what `DESIGN_RULES.md` lists.
 
 ## Security
 
@@ -29,17 +29,25 @@ Real data lives in a second, **private** GitHub repository chosen in Settings, r
 
 | File | Content |
 |---|---|
-| `projects/<id>.json` | name, type, status, description, repository (optional), links, server, health check, version, notes |
-| `servers/<id>.json` | name, provider, panel link, renewal (cost, date, frequency) |
+| `projects/<id>.json` | name, type, status, description, repository (optional link), links, health check, version, notes, costs |
 | `billing.json` | balance, date it refers to, VAT included or excluded, rate |
-| `settings.json` | ignored repositories and shared preferences |
+| `settings.json` | shared preferences |
 
-- Every renewal has a frequency, `monthly` or `yearly`, so that domains can be added in future. Domains are not in the interface for now.
 - Zod validation and a schema version number. A broken file does not block the others.
 - Local copy, so the app opens immediately and without network. Offline changes are sent later.
 - The app is used on two PCs. If the same file changed elsewhere, show both versions and let the user choose. Never overwrite silently.
-- Two separate fine-grained GitHub tokens: one read-only on all repositories, one read and write **only** on the data repository.
+- Two separate fine-grained GitHub tokens: one read-only, for the releases of the projects, one read and write **only** on the data repository.
 - Next to the notes, a reminder not to write passwords there.
+
+### From servers to costs
+
+Up to version 0.9 the costs were in `servers/<id>.json`, and projects pointed to a server.
+
+- A server used by **one** project becomes a cost of that project, without asking. One used by **several** projects or by **none** stays until the owner says, in the app, which project pays for it. Until then its cost still counts in Credit.
+- Nothing is lost: the whole old server is kept inside the project (`fromServers`), and its provider and panel address are added to the notes.
+- An old file is deleted only after the project with its cost is on GitHub.
+- The migration can run again, on one PC or on both, without making a second copy: each cost has an id that comes from its server.
+- Files with costs have schema version 2. Shipyard 0.9 calls them "newer", does not show them and does not write over them. If one is replaced by an old version anyway, the costs are put back.
 
 **Demo mode:** invented data, no token, no network call. Used to try the app, for tests and for screenshots.
 
@@ -47,14 +55,20 @@ Real data lives in a second, **private** GitHub repository chosen in Settings, r
 
 ### Projects
 
+- The list shows the owner's projects, with a name chosen and changed by the owner. A GitHub repository is only an optional link of a project: there is no import, and new repositories are not announced.
 - Types: Desktop app, Background app, Mobile app, Website, Bot, Other.
 - Statuses: Planned, In progress, Testing, Production, Paused, Archived. The user chooses the status; it does not depend on health.
-- Grouped list on the left, detail on the right. Above the list: clickable counters, search by name and combinable filters for status, type and server.
+- List grouped by status on the left, detail on the right. A search finds names, types, statuses, descriptions, notes and costs.
 - Type, status and health of every project are readable in the list without clicking.
-- Add from a list of the user's GitHub repositories or by hand. New repositories are announced with Add and Ignore.
-- Quick idea: one line of text creates a Planned project.
-- Detail with all the information and Markdown notes.
+- **Add and Edit are the same form,** with the same fields in the same order. Edit is filled in and also has Delete, which asks for confirmation. A name is enough for an idea.
+- Detail with the state of the project, its history, Markdown notes, costs and, discreetly, the link to the repository.
 - Online version: latest GitHub release, or a manual value.
+
+### Costs
+
+- Every project has a list of costs, which may be empty: name (VPS, database, domain), amount, monthly or yearly, next renewal, "Paid from credit" (yes unless changed).
+- They are added, changed and removed in the form of the project, and seen in its detail.
+- A cost shared by more projects is written in only one of them. The form says so.
 
 ### Health
 
@@ -64,21 +78,29 @@ Real data lives in a second, **private** GitHub repository chosen in Settings, r
 - If the PC has no network, show "No connection" and the Unknown state, never everything in red.
 - Always show when the last check happened.
 
-### Servers and credit
+### Credit
 
-- Map of the servers with the projects they host. Server health is not measured directly: if all its monitored projects are down, show "Possible server issue".
+The page answers at a glance, in this order:
+
+1. how much credit there is
+2. when it will no longer be enough: "Credit runs out on 14 March: Nimbus, VPS won't renew", and how much to add
+3. the next renewals by date: project, cost, amount, credit left afterwards. The first one that is not covered stands out, and is always shown
+4. the monthly spending, in total and by project
+
+Rules:
+
+- Only costs "Paid from credit" are taken from the credit. The others count in the spending and appear among the renewals, marked as paid separately.
 - Credit is a **calculated estimate**: the entered balance minus the renewals that happened after its date. Never save automatic deductions, otherwise two PCs would subtract twice.
-- Amounts in integer cents. VAT is applied and rounded on each renewal when prices exclude it.
-- Monthly renewal remembers the original day: 29 January, 28 February, 29 March. A yearly renewal does the same with 29 February. The date can be corrected by hand.
-- Simulate the renewals in date order and find the first one that is not covered.
-- Warning **inside the app**, at the top: amber 30 days before the first uncovered renewal, red at 14. It names the server, the date and the minimum amount to add.
+- Amounts in integer cents. VAT is applied and rounded on each renewal when prices exclude it. A yearly cost counts for a twelfth in the monthly spending.
+- A renewal remembers its original day: 29 January, 28 February, 29 March. A yearly one does the same with 29 February. The date can be corrected by hand.
+- Warning **inside the app**, at the top of every other page: amber 30 days before the first uncovered renewal, red at 7. It names the project, the cost, the date and the minimum amount to add.
 - "I topped up" adds the amount to the current estimate; "Correct balance" replaces it. Both record the new date.
-- Tests: several servers, same day, end of month, leap year, monthly and yearly renewals, VAT, top-up, balance already insufficient.
+- Tests: several costs, same day, end of month, leap year, monthly and yearly renewals, VAT, paid separately, top-up, balance already insufficient.
 
 ### App
 
-- **Window:** always opens centred, at 52% of the width and 56% of the height of the screen's work area, never below 800×560 (minimum size). The last size is not remembered. Resizable, maximisable, full screen with F11.
-- **Responsive:** adapts from 800×560 to 2560×1440, also with Windows scaling at 125% and 150%. No horizontal scrolling, no cut text.
+- **Window:** opens maximised, with the Windows taskbar in sight. Restored, it is centred at 80% of the work area. Resizable down to 800×560, full screen with F11.
+- **Responsive:** adapts from 800×560 to 2560×1440 and uses all the space: on a large screen the text, the columns and the number of renewals grow, also with Windows scaling at 125% and 150%. No horizontal scrolling, no cut text.
 - English interface with Italian as an option. No text written directly in components.
 - Start with Windows is optional and off by default. Closing the window closes the app: no tray icon and no Windows notifications.
 - `.exe` installer. Updates from the public repository's GitHub Releases, without a token: Check for updates, download with progress, Restart to update.
@@ -98,7 +120,7 @@ Real data lives in a second, **private** GitHub repository chosen in Settings, r
 ### A milestone is done when
 
 - type check, lint, tests and build pass
-- the screens were compared with `referenceUI` through screenshots at 800×560, 1000×600, 1340×810 and 2560×1440, and differences corrected
+- the screens were compared with `referenceUI` through side-by-side screenshots at 1920×1080 and 2560×1440, checked down to 800×560, and differences corrected
 - gitleaks finds nothing
 - the owner knows what works, what is missing and what to try
 
@@ -108,34 +130,30 @@ Push, tags and releases always need the owner's confirmation. Features outside t
 
 The specification wins on behaviour, so these parts of `referenceUI` are not followed literally.
 
-| Design | Specification |
+| Design | App |
 |---|---|
-| Opens at 1340×810 | 52% × 56% of the work area |
-| Credit turns red within 7 days | Red within 14 days |
-| "vps-beta isn't responding", server marked Down or Online | "Possible server issue"; server health is not measured |
-| "Offline" when the PC has no network | "No connection" |
-| "Opens in the background when you sign in" | Opens normally; closing the window quits |
-| Token for the hosting provider, which supplies the servers | No such token: servers are entered by hand |
-| One GitHub token | Two GitHub tokens, plus Healthchecks.io and UptimeRobot keys |
-| Yearly domain among the renewals and in the monthly spend | No domains in the interface; the data only allows for a yearly frequency |
-| Compact layout below 1000 px | Compact layout below 980 px, because on a 1920 px wide work area the window opens at 998 px |
-| No counters or filters above the list | Counters, search and filters above the list |
+| Servers page, server buttons, server among the stops of the line | No servers. The line goes from this PC, through the Internet or Healthchecks.io, to the project |
+| The time is split between server and project | One time, on the last part of the line: the only one really measured |
+| "Repository" and "Server panel" beside the name | "Edit project". The repository is a small link under the costs |
+| Nothing about costs in Home | Costs in the third column, under the notes |
+| "Enough until 14 March" | "Credit runs out on 14 March:", with project and cost on a second line |
+| Yearly domain as the only cost without a server | Every cost can be yearly, and can be paid separately: a column with a dashed outline |
+| Five renewals | Five, eight from 2300 px, three up to 1100 px. The first uncovered one is always there |
+| Credit warning only beside the balance | Also a sentence at the top, in the bar from 1701 px, under it on smaller windows |
+| Add project beside a list of repositories, with four fields | The same form as Edit, with every field, in two columns from 1401 px |
+| Minimum 1280×720 | Minimum 800×560, with smaller steps up to 1100 px |
+| Settings: General, Connections, Updates | Also Data, and "Slow above" in General |
+| First run: GitHub, servers, credit | Data, versions, credit |
+| One GitHub token, and one for the hosting provider | Two GitHub tokens, plus Healthchecks.io and UptimeRobot keys |
+| While loading, "This PC: Connected" | "Checking…": it is not known yet |
 
 ## Screens missing from the design
 
-Built with the same visual language and approved with invented data before being connected.
+Built with the same visual language. Their pictures, with invented data, are in `docs/screenshots`.
 
-| Milestone | Screen |
-|---|---|
-| 3 | Clickable counters and filters for status, type and server |
-| 3 | Edit project: every field, links, manual version, server, kind of health check |
-| 3 | Notes editor with the password reminder |
-| 4 | Connections: two GitHub tokens, choice of the data repository, refusal of a public one, encryption unavailable |
-| 4 | Conflict: two versions side by side |
-| 4 | Changes waiting to be sent, broken file, list of ignored repositories |
-| 4 | First run with the right steps |
-| 5 | Healthchecks.io project: last signal instead of milliseconds |
-| 5 | "Check now", history with gaps, Slow threshold, Healthchecks.io and UptimeRobot keys |
-| 6 | Add and edit server, renewal date correction, no servers yet |
-| 6 | Credit warning at the top, VAT settings, no balance entered yet |
-| 2 | Update check or download failed |
+- Edit project, with costs and the confirmation before deleting
+- Which project pays for an old server
+- Notes editor with the password reminder
+- Healthchecks.io project: last signal instead of milliseconds
+- Credit without a balance or without costs, VAT settings
+- Connections, data repository, conflict between two versions, broken files

@@ -3,7 +3,7 @@ import { DataStore, fileKind, paths, serialize, type Entry } from '../../src/mai
 import { emptyBilling, newId, type Project } from '../../src/shared/model'
 
 const project = (id: string, extra: object = {}): Project => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   id,
   name: id,
   type: 'website',
@@ -11,10 +11,10 @@ const project = (id: string, extra: object = {}): Project => ({
   description: '',
   repository: null,
   links: { site: null, log: null },
-  serverId: null,
   healthCheck: { kind: 'none' },
   version: { source: 'manual', value: '' },
   notes: '',
+  costs: [],
   ...extra
 })
 const synced = (value: unknown, sha = 'one'): Entry => ({
@@ -27,7 +27,7 @@ describe('DataStore', () => {
       [paths.project('nimbus'), synced(project('nimbus'))],
       [paths.project('torn'), synced('{ "schemaVersion": 1, "na')],
       [paths.project('wrong'), synced(project('wrong', { status: 'flying' }))],
-      [paths.project('future'), synced(project('future', { schemaVersion: 2 }))],
+      [paths.project('future'), synced(project('future', { schemaVersion: 3 }))],
       [paths.billing, synced('[]')],
       ['README.md', synced('hello')]
     ])

@@ -7,7 +7,7 @@ export function LinkButton({ className, type = 'button', ...props }: ComponentPr
     <button
       type={type}
       className={cn(
-        'whitespace-nowrap underline decoration-control underline-offset-4 enabled:hover:decoration-ink disabled:cursor-not-allowed disabled:text-disabled',
+        'whitespace-nowrap underline decoration-control underline-offset-4 enabled:hover:decoration-ink disabled:cursor-not-allowed disabled:text-dim',
         className
       )}
       {...props}

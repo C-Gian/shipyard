@@ -121,6 +121,8 @@ export class DataSync {
     const { connections, preferences } = this.#parts
     const api = this.#parts.api()
     const repository = preferences.value.dataRepository
+    // With a repository, the migration waits for what the other PCs already did.
+    if (repository === null) this.#store.migrateFiles()
     if (!api) {
       this.#set('off')
       return

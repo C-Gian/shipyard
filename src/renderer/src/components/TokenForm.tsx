@@ -44,14 +44,14 @@ export function TokenForm({ kind, onClose }: { kind: TokenKind; onClose: () => v
           setWrong(false)
         }}
       />
-      <Button primary type="submit" disabled={busy} className="h-10.5">
+      <Button primary type="submit" disabled={busy}>
         {t('common.save')}
       </Button>
-      <Button className="h-10.5" onClick={onClose}>
+      <Button onClick={onClose}>
         {t('common.cancel')}
       </Button>
       {wrong && (
-        <p role="alert" className="w-full text-[15px]/[21px] text-down">
+        <p role="alert" className="w-full text-[14px]/6 text-down">
           {t('connections.tokenWrong')}
         </p>
       )}

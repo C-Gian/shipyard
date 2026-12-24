@@ -62,7 +62,7 @@ export function UpdatesRow() {
                 aria-valuenow={updates.percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                className="mt-2.5 h-1 overflow-hidden rounded-[2px] bg-line"
+                className="mt-2 h-1 overflow-hidden rounded-[2px] bg-raised"
               >
                 <div
                   className="h-full origin-left bg-ink transition-transform duration-160 ease-linear"

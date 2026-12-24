@@ -10,13 +10,13 @@ async function problems(page: Page): Promise<string[]> {
   return violations.flatMap(({ id, nodes }) => nodes.map(({ target, failureSummary }) => `${id}: ${target.join(' ')} ${failureSummary ?? ''}`))
 }
 
-for (const scenario of ['down', 'server', 'offline', 'empty']) {
+for (const scenario of ['down', 'slow', 'offline', 'loading', 'empty']) {
   test.describe(`demo "${scenario}"`, () => {
     test.use({ switches: [`--demo=${scenario}`, '--now=2027-03-03T14:32:00'] })
     test(`every page passes the accessibility rules: ${scenario}`, async ({ page }) => {
       await setSize(page, 1340, 810)
       const found: Record<string, string[]> = {}
-      for (const key of ['1', '2', '3', '4']) {
+      for (const key of ['1', '2', '3']) {
         await page.keyboard.press(`Control+${key}`)
         found[`page ${key}`] = await problems(page)
       }
@@ -24,7 +24,9 @@ for (const scenario of ['down', 'server', 'offline', 'empty']) {
         await openSettings(page, section)
         found[section] = await problems(page)
       }
-      await page.getByRole('banner').getByRole('button', { name: 'Add project' }).click()
+      await page.keyboard.press('Control+1')
+      await page.getByRole('button', { name: 'Add project' }).click()
+      await page.getByRole('button', { name: 'Add a cost' }).click()
       found['add project'] = await problems(page)
       if (scenario !== 'empty') {
         await page.keyboard.press('Control+1')
@@ -37,12 +39,12 @@ for (const scenario of ['down', 'server', 'offline', 'empty']) {
 }
 
 test('the compact layout passes them too, in Italian, and says its language', async ({ page }) => {
-  await page.keyboard.press('Control+4')
+  await page.keyboard.press('Control+3')
   await page.getByRole('button', { name: 'Italiano' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'it')
   await setSize(page, 800, 560)
   const found: string[] = []
-  for (const key of ['1', '2', '3', '4']) {
+  for (const key of ['1', '2', '3']) {
     await page.keyboard.press(`Control+${key}`)
     found.push(...(await problems(page)))
   }
@@ -58,13 +60,13 @@ test('everything can be reached with Tab, and the focus is always visible', asyn
       if (!(element instanceof HTMLElement) || element === document.body) return null
       const { outlineStyle, boxShadow } = getComputedStyle(element)
       const around = element.closest('label')
-      const visible = outlineStyle !== 'none' || boxShadow !== 'none' || (around !== null && getComputedStyle(around).boxShadow !== 'none')
+      const visible = outlineStyle !== 'none' || boxShadow !== 'none' || (around !== null && getComputedStyle(around).outlineStyle !== 'none')
       return { name: element.getAttribute('aria-label') ?? element.textContent, visible }
     })
     if (!focused) continue
     expect(focused.visible, `focus on "${focused.name}"`).toBe(true)
     seen.add(focused.name)
   }
-  for (const name of ['Home', 'Servers', 'Credit', 'Settings', 'Search projects', 'Add project', 'Check now', 'Edit project'])
+  for (const name of ['Home', 'Credit', 'Settings', 'Search projects', 'Add project', 'Check now', 'Edit project'])
     expect([...seen].some((each) => each.startsWith(name)), name).toBe(true)
 })

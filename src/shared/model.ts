@@ -1,7 +1,11 @@
 import { z } from 'zod'
 
-/** Raised only when old files can no longer be read as they are. */
-export const schemaVersion = 1
+/**
+ * Raised when an older Shipyard must not touch the file any more: it calls a
+ * later version "newer", shows a notice and never writes over it.
+ * 2: costs belong to projects, and there are no servers.
+ */
+export const schemaVersions = { project: 2, billing: 2, server: 1, settings: 1 } as const
 
 export const projectTypes = ['website', 'mobile-app', 'desktop-app', 'background-app', 'bot', 'other'] as const
 export const projectStatuses = ['production', 'testing', 'in-progress', 'planned', 'paused', 'archived'] as const
@@ -11,7 +15,7 @@ export type ProjectType = (typeof projectTypes)[number]
 export type ProjectStatus = (typeof projectStatuses)[number]
 export type Frequency = (typeof frequencies)[number]
 
-const version = z.literal(schemaVersion)
+const oldOrNew = z.union([z.literal(1), z.literal(2)])
 
 /** Also the name of the file: only characters that are safe in a path. */
 export const idSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/)
@@ -42,8 +46,34 @@ export const versionSchema = z.discriminatedUnion('source', [
   z.object({ source: z.literal('manual'), value: z.string().trim().max(60) })
 ])
 
+const price = z.int().min(0).max(1_000_000_00)
+
+/** Something that is paid again and again: a VPS, a database, a domain. */
+export const costSchema = z.looseObject({
+  /** Unique inside its project. */
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
+  name: z.string().trim().min(1).max(60),
+  costCents: price,
+  frequency: z.enum(frequencies),
+  /** The next renewal when it was written. The following ones keep its day. */
+  date: plainDateSchema,
+  paidFromCredit: z.boolean()
+})
+
+/** Files written before version 2. Read only to turn them into costs. */
+export const serverSchema = z.looseObject({
+  schemaVersion: z.literal(1),
+  id: idSchema,
+  name: z.string().trim().min(1).max(60),
+  provider: z.string().trim().max(60),
+  panelUrl: webAddressSchema.nullable(),
+  renewal: z.object({ costCents: price, date: plainDateSchema, frequency: z.enum(frequencies) })
+})
+
+export const maxCosts = 100
+
 export const projectSchema = z.looseObject({
-  schemaVersion: version,
+  schemaVersion: oldOrNew,
   id: idSchema,
   name: z.string().trim().min(1).max(100),
   type: z.enum(projectTypes),
@@ -51,26 +81,14 @@ export const projectSchema = z.looseObject({
   description: z.string().max(500),
   repository: repositoryNameSchema.nullable(),
   links: z.object({ site: webAddressSchema.nullable(), log: webAddressSchema.nullable() }),
-  serverId: idSchema.nullable(),
   healthCheck: healthCheckSchema,
   version: versionSchema,
-  notes: z.string().max(50_000)
-})
-
-export const renewalSchema = z.object({
-  costCents: z.int().min(0).max(1_000_000_00),
-  /** The first renewal that counts. The next ones keep its day. */
-  date: plainDateSchema,
-  frequency: z.enum(frequencies)
-})
-
-export const serverSchema = z.looseObject({
-  schemaVersion: version,
-  id: idSchema,
-  name: z.string().trim().min(1).max(60),
-  provider: z.string().trim().max(60),
-  panelUrl: webAddressSchema.nullable(),
-  renewal: renewalSchema
+  notes: z.string().max(50_000),
+  costs: z.array(costSchema).default([]),
+  /** Where it ran, in version 1. Kept as it was, used only to give costs to projects. */
+  serverId: idSchema.nullable().optional(),
+  /** The old servers whose cost is now here, complete: nothing they said is lost. */
+  fromServers: z.array(serverSchema).optional()
 })
 
 export const vatSchema = z.object({
@@ -81,32 +99,34 @@ export const vatSchema = z.object({
 })
 
 export const billingSchema = z.looseObject({
-  schemaVersion: version,
+  schemaVersion: oldOrNew,
   balance: z.object({ cents, date: plainDateSchema }).nullable(),
   vat: vatSchema
 })
 
 export const settingsSchema = z.looseObject({
-  schemaVersion: version,
+  schemaVersion: z.literal(1),
+  /** No longer used. Older versions need it to read the file. */
   ignoredRepositories: z.array(repositoryNameSchema).max(2000),
   slowThresholdMs: z.int().min(50).max(10_000)
 })
 
 export type HealthCheck = z.infer<typeof healthCheckSchema>
 export type Project = z.infer<typeof projectSchema>
-export type Server = z.infer<typeof serverSchema>
+export type Cost = z.infer<typeof costSchema>
+export type OldServer = z.infer<typeof serverSchema>
 export type Vat = z.infer<typeof vatSchema>
 export type Billing = z.infer<typeof billingSchema>
 export type SharedSettings = z.infer<typeof settingsSchema>
 
 export const emptyBilling: Billing = {
-  schemaVersion,
+  schemaVersion: schemaVersions.billing,
   balance: null,
   vat: { included: true, rateBasisPoints: 2200 }
 }
 
 export const defaultSettings: SharedSettings = {
-  schemaVersion,
+  schemaVersion: schemaVersions.settings,
   ignoredRepositories: [],
   slowThresholdMs: 800
 }

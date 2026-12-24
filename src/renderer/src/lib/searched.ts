@@ -1,24 +1,21 @@
 import { useTranslation } from 'react-i18next'
+import type { ProjectView } from '../../../shared/state'
 import { useNavigation } from './navigation'
-import type { Searched } from './projects'
+import { matching } from './projects'
 import { useAppState } from './state'
 
-/** What is being looked for: name, type, server and status, in English and in the language shown. */
-export function useSearched(): Searched {
+/** The list of projects: by name, type, status and costs, in English and in the language shown. */
+export function useSearched(): ProjectView[] {
   const { t, i18n } = useTranslation()
-  const { servers } = useAppState()
-  const { query, filters } = useNavigation()
+  const { projects } = useAppState()
+  const { query } = useNavigation()
   const english = i18n.getFixedT('en')
-  return {
-    query,
-    filters,
-    words: ({ name, type, status, serverId }) => [
-      name,
-      t(`type.${type}`),
-      english(`type.${type}`),
-      t(`status.${status}`),
-      english(`status.${status}`),
-      servers.find((server) => server.id === serverId)?.name ?? ''
-    ]
-  }
+  return matching(projects, query, ({ name, type, status, costs }) => [
+    name,
+    t(`type.${type}`),
+    english(`type.${type}`),
+    t(`status.${status}`),
+    english(`status.${status}`),
+    ...costs.map((cost) => cost.name)
+  ])
 }

@@ -1,0 +1,351 @@
+/* The bar on top, the list on the left, one thing on the right. */
+
+.bar {
+  display: flex;
+  flex: none;
+  height: 64px;
+  align-items: center;
+  white-space: nowrap;
+}
+.brand {
+  /* The pages start where the content does, unless the words need the room. */
+  flex: 0 1 calc(var(--side) + 16px);
+  min-width: max-content;
+  padding-left: 40px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.pages {
+  display: flex;
+  flex: none;
+  gap: 32px;
+  padding-left: var(--edge);
+}
+.page-link {
+  position: relative;
+  display: flex;
+  height: 64px;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-dim);
+  transition: color 0.12s;
+}
+.page-link:hover,
+.page-link[aria-current] {
+  color: var(--color-ink);
+}
+.page-link[aria-current]::after {
+  position: absolute;
+  inset: auto 0 16px;
+  height: 2px;
+  background: var(--color-ink);
+  content: '';
+}
+.page-link:focus-visible {
+  outline-offset: -8px;
+}
+@media (max-width: 1100px) {
+  .brand {
+    padding-left: 32px;
+  }
+  .pages {
+    gap: 24px;
+  }
+}
+
+.credit-warning {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 14px;
+}
+/* Beside the pages there is room only on a wide screen. */
+.credit-warning.in-bar {
+  flex: 0 1 auto;
+  margin-left: 48px;
+}
+.credit-warning.in-bar p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.credit-warning.below {
+  flex: none;
+  padding: 0 40px 16px;
+}
+@media (max-width: 1100px) {
+  .credit-warning.below {
+    padding-inline: 32px 24px;
+  }
+}
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--side);
+  min-height: 0;
+  margin: 0 0 16px 16px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+.find {
+  display: flex;
+  flex: none;
+  height: 48px;
+  align-items: center;
+  gap: 16px;
+  margin: 8px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--color-raised);
+  color: var(--color-dim);
+}
+.find:focus-within {
+  outline: 2px solid var(--color-ink);
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  outline: 0;
+  color: var(--color-ink);
+}
+.find input::placeholder {
+  color: var(--color-dim);
+}
+
+/* One line under the search, for what needs a decision. */
+.news {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  margin: 8px 24px;
+  font-size: 14px;
+}
+.news p {
+  flex: 1 1 176px;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 16px;
+}
+.list h2 {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 16px 8px;
+  color: var(--color-dim);
+  font-size: 14px;
+  line-height: 16px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  width: 100%;
+  height: var(--row);
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-radius: 8px;
+  text-align: left;
+  transition: background-color 0.12s;
+}
+.row svg {
+  color: var(--color-dim);
+}
+.row:hover {
+  background: var(--color-row-hover);
+}
+.row:focus-visible {
+  outline-offset: -2px;
+}
+.row[aria-current] {
+  background: var(--color-raised);
+}
+.row[aria-current] svg {
+  color: var(--color-ink);
+}
+.row .value {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--color-dim);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.row[aria-current] .value {
+  color: var(--color-ink);
+}
+.row.down :is(.name, .value, svg) {
+  color: var(--color-down);
+}
+.row.two {
+  height: 72px;
+}
+.add-row {
+  display: flex;
+  flex: none;
+  height: 48px;
+  align-items: center;
+  gap: 16px;
+  margin: 8px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--color-raised);
+  transition: background-color 0.12s;
+}
+.add-row:hover {
+  background: var(--color-raised-hover);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px var(--edge) 32px;
+}
+.main:focus-visible {
+  outline-offset: -4px;
+}
+.top {
+  display: flex;
+  flex: none;
+  min-height: 48px;
+  align-items: center;
+  gap: 16px;
+}
+.top h1 {
+  overflow: hidden;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 40px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top .about {
+  color: var(--color-dim);
+  white-space: nowrap;
+}
+.top .actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 1400px) {
+  .top .about {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .top h1 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-height: 760px) {
+  .main {
+    padding-bottom: 16px;
+  }
+}
+
+/* First the verdict, in words. Then one sentence that says why. */
+.say {
+  flex: none;
+  margin-top: calc(var(--block) * 0.75);
+}
+.verdict {
+  font-size: var(--verdict);
+  letter-spacing: -0.05em;
+  line-height: var(--verdict-line);
+  text-wrap: balance;
+}
+.say p {
+  max-width: 72ch;
+  margin-top: 16px;
+  color: var(--color-dim);
+  font-size: 20px;
+  line-height: 32px;
+  text-wrap: pretty;
+}
+@media (max-height: 900px) {
+  .say p {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 760px) {
+  .say {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 1000px), (max-height: 640px) {
+  .verdict {
+    letter-spacing: -0.03em;
+  }
+  .say p {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+.settings {
+  max-width: 960px;
+  margin-top: var(--block);
+}
+.setting {
+  display: flex;
+  min-height: 96px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+/* The first run: what it is on the left, one step at a time on the right. */
+.solo {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--edge);
+  min-height: 0;
+  padding: 0 40px 64px;
+}
+.solo .path {
+  margin: 64px 0;
+}
+@media (max-height: 760px) {
+  .solo {
+    padding-bottom: 16px;
+  }
+  .solo .path {
+    margin: 32px 0;
+  }
+}
+@media (max-width: 1100px) {
+  .solo {
+    padding-inline: 32px 24px;
+  }
+}
+/* A very wide window fits two columns of settings. */
+@media (min-width: 2300px) {
+  .settings {
+    display: grid;
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--edge);
+  }
+}

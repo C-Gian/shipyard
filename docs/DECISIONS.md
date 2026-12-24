@@ -59,6 +59,23 @@ Choices made while building Shipyard without asking the owner, as they requested
 - **Trying the demo ends the first-run guide.** Afterwards the tokens are connected in Settings > Connections.
 - **Seven warnings of `npm audit` stay open: Review.** They are in the program that builds the installer, not in Shipyard, and have no compatible fix yet. `npm audit --omit=dev` finds nothing.
 
+## Version 0.10: new design, costs in projects
+
+Older lines about servers, filters, counters, the list of repositories and the size of the window no longer apply.
+
+- **The credit warning turns red 7 days before,** as in the new design. It was 14: **Review.**
+- **No filters or counters:** the new design has only the search, which also finds types, statuses and costs. The list is already grouped by status.
+- **An old server waiting for a project still counts in Credit,** as "Not assigned". Otherwise the credit would look larger than it is.
+- **Migrated costs are "Paid from credit",** as they were before. Those that are not have to be changed by hand.
+- **Provider and panel address go into the notes** of the project, because costs do not have those fields. The whole old server also stays in the file.
+- **Projects without costs keep version 1** until something in them changes, so an older Shipyard can still show them.
+- **The first uncovered renewal is always shown,** even if it is far away: the last column then says how many are in between.
+- **Credit looks two years ahead.** Beyond that it says that everything is covered up to the last renewal shown.
+- **The middle stop of the line is "Internet".** The design put the server there. The time is one, because only one is measured.
+- **"Edit project" is a button** beside the name. The repository is a small link under the costs.
+- **In Italian the status is "Archiviato",** not "Archiviati": the same word is also a choice in the form.
+- **The tests no longer compare pixels with the prototype:** it has other content now. They check colours, use of the space, and that nothing is cut at 13 sizes in both languages.
+
 ## Checks
 
 - **The secret scan skips `release/`,** like the other generated folders. It is made by `npm run dist`, is ignored by Git, and holds the libraries of other people with their authors' addresses. What is committed is still scanned, always.

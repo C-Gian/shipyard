@@ -1,6 +1,6 @@
 import type { CreditView } from './credit'
-import type { Billing, Project, Server, SharedSettings } from './model'
-import type { HealthKind } from './serverHealth'
+import type { HealthKind } from './health'
+import type { Billing, OldServer, Project, SharedSettings } from './model'
 
 /** What the main process tells the interface. The interface only shows it. */
 export interface AppState {
@@ -13,14 +13,11 @@ export interface AppState {
   /** To add to this PC's clock. Zero, except in tests. */
   clockOffsetMs: number
   projects: ProjectView[]
-  servers: Server[]
+  /** Servers of version 1 that the owner has to give to a project. */
+  unassigned: OldServer[]
   billing: Billing
   settings: SharedSettings
   credit: CreditView
-  /** Null until they have been read from GitHub. */
-  repositories: RepositoryView[] | null
-  /** Repositories that appeared since the last look, neither added nor ignored. */
-  newRepositories: string[]
   /** Checks found on Healthchecks.io. Null when it is not connected. */
   signals: SignalView[] | null
   network: 'online' | 'offline'
@@ -96,11 +93,6 @@ export interface HistoryView {
 export interface ReleaseView {
   version: string
   publishedAt: string | null
-}
-
-export interface RepositoryView {
-  fullName: string
-  updatedAt: string | null
 }
 
 export interface SignalView {

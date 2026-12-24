@@ -50,10 +50,15 @@ export async function connect(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('textbox', { name: 'GitHub token, read access only' }).fill(githubToken)
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
-  await expect(title(page)).toHaveText('Set your credit')
+  await expect(page.getByRole('heading', { name: 'Set your credit' })).toBeVisible()
+}
+/** From the list, or from the empty page when there are no projects yet. */
+export async function openAdd(page: Page): Promise<void> {
+  await page.keyboard.press('Control+1')
+  await page.getByRole('button', { name: 'Add project' }).click()
 }
 export async function addIdea(page: Page, name: string): Promise<void> {
-  await page.getByRole('banner').getByRole('button', { name: 'Add project' }).click()
+  await openAdd(page)
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
   await page.keyboard.press('Enter')
   await expect(title(page)).toHaveText(name)

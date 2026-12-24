@@ -1,12 +1,13 @@
 import { app, shell, type BrowserWindow } from 'electron'
-import type { Command, CommandError } from '../shared/commands'
-import { corrected, creditView, toppedUp } from '../shared/credit'
+import type { Command, CommandError, CostInput } from '../shared/commands'
+import { corrected, creditView, ownedCosts, toppedUp, type OwnedCost } from '../shared/credit'
 import { channels, type CommandResult } from '../shared/ipc'
-import { newId, schemaVersion, type Project, type Server } from '../shared/model'
+import { newId, schemaVersions, type Cost, type Project } from '../shared/model'
 import { localDate } from '../shared/plainDate'
 import type { AppState, WindowState } from '../shared/state'
 import { DataError, paths } from './data/dataStore'
 import { OfflineError, TokenRejectedError } from './data/dataSync'
+import { withServer } from './data/migration'
 import { NotInDemoError } from './demo/demoWorkspace'
 import type { Preferences } from './preferences'
 import { NoEncryptionError } from './secrets'
@@ -62,7 +63,7 @@ export class Shipyard {
 
   state(): AppState {
     const workspace = this.#workspace
-    const { projects, servers, billing, settings } = workspace.store.read()
+    const { projects, unassigned, billing, settings } = workspace.store.read()
     const { demo, setupDone, language, lastProjectId } = this.#parts.preferences.value
     return {
       version: app.getVersion(),
@@ -81,18 +82,22 @@ export class Shipyard {
         history: workspace.history(project),
         release: workspace.release(project)
       })),
-      servers,
+      unassigned,
       billing,
       settings,
-      credit: creditView(billing, servers, localDate(this.#now())),
-      repositories: workspace.repositories(),
-      newRepositories: workspace.newRepositories(),
+      credit: creditView(billing, this.#costs(), localDate(this.#now())),
       signals: workspace.signals(),
       network: workspace.network(),
       checks: workspace.checks(),
       connections: workspace.connections(),
       sync: workspace.sync()
     }
+  }
+
+  /** Also those of old servers still without a project: they are paid all the same. */
+  #costs(): OwnedCost[] {
+    const { projects, unassigned, waiting } = this.#workspace.store.read()
+    return ownedCosts(projects, [...unassigned, ...waiting])
   }
 
   #windowState(): WindowState {
@@ -180,62 +185,57 @@ export class Shipyard {
 
       case 'project/save': {
         const { projects } = store.read()
-        const { id: existing, ...input } = command.project
+        const { id: existing, costs, ...input } = command.project
         const old = existing === null ? undefined : projects.find((project) => project.id === existing)
         if (existing !== null && !old) throw new DataError('not-found')
         const id = existing ?? newId(input.name, this.#usedIds('projects'))
-        const project: Project = { ...old, ...input, schemaVersion, id }
+        const project: Project = {
+          ...old,
+          ...input,
+          schemaVersion: schemaVersions.project,
+          id,
+          costs: withIds(costs, old?.costs ?? [])
+        }
         store.write(paths.project(id), project)
         return { ok: true, id }
       }
       case 'project/notes': {
         const project = store.read().projects.find(({ id }) => id === command.id)
         if (!project) throw new DataError('not-found')
-        store.write(paths.project(project.id), { ...project, notes: command.notes })
+        store.write(paths.project(project.id), {
+          ...project,
+          schemaVersion: schemaVersions.project,
+          notes: command.notes
+        })
         return
       }
       case 'project/delete':
         store.remove(paths.project(command.id))
         return
-      case 'repository/ignore':
-      case 'repository/restore': {
-        const { settings } = store.read()
-        const others = settings.ignoredRepositories.filter((name) => name !== command.fullName)
-        store.write(paths.settings, {
-          ...settings,
-          ignoredRepositories:
-            command.type === 'repository/ignore' ? [...others, command.fullName].sort() : others
-        })
+      case 'server/assign': {
+        const { projects, unassigned } = store.read()
+        const project = projects.find(({ id }) => id === command.projectId)
+        const server = unassigned.find(({ id }) => id === command.serverId)
+        if (!project || !server) throw new DataError('not-found')
+        // The file of the server goes away later, once the project is saved.
+        store.write(paths.project(project.id), withServer(project, server))
         return
       }
 
-      case 'server/save': {
-        const { servers } = store.read()
-        const { id: existing, ...input } = command.server
-        const old = existing === null ? undefined : servers.find((server) => server.id === existing)
-        if (existing !== null && !old) throw new DataError('not-found')
-        const id = existing ?? newId(input.name, this.#usedIds('servers'))
-        const server: Server = { ...old, ...input, schemaVersion, id }
-        store.write(paths.server(id), server)
-        return { ok: true, id }
-      }
-      case 'server/delete':
-        if (store.read().projects.some((project) => project.serverId === command.id))
-          return { ok: false, error: 'server-in-use' }
-        store.remove(paths.server(command.id))
-        return
-
-      case 'billing/top-up': {
-        const { billing, servers } = store.read()
-        store.write(paths.billing, toppedUp(billing, servers, command.cents, today))
-        return
-      }
+      case 'billing/top-up':
       case 'billing/correct':
-        store.write(paths.billing, corrected(store.read().billing, command.cents, today))
+      case 'billing/vat': {
+        const billing = { ...store.read().billing, schemaVersion: schemaVersions.billing }
+        store.write(
+          paths.billing,
+          command.type === 'billing/top-up'
+            ? toppedUp(billing, this.#costs(), command.cents, today)
+            : command.type === 'billing/correct'
+              ? corrected(billing, command.cents, today)
+              : { ...billing, vat: command.vat }
+        )
         return
-      case 'billing/vat':
-        store.write(paths.billing, { ...store.read().billing, vat: command.vat })
-        return
+      }
 
       case 'checks/run':
         await workspace.runChecks()
@@ -264,10 +264,20 @@ export class Shipyard {
   }
 
   /** Also counts broken and deleted files, so that a new one never lands on them. */
-  #usedIds(folder: 'projects' | 'servers'): Set<string> {
+  #usedIds(folder: 'projects'): Set<string> {
     const names = this.#workspace.store.entries().map(([path]) => path)
     return new Set(names.filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1, -5)))
   }
+}
+
+/** Gives an id to new costs, and keeps what this version does not know about the others. */
+function withIds(costs: readonly CostInput[], old: readonly Cost[]): Cost[] {
+  const used = new Set([...old, ...costs].flatMap(({ id }) => id ?? []))
+  return costs.map(({ id: existing, ...input }) => {
+    const id = existing ?? newId(input.name, used)
+    used.add(id)
+    return { ...old.find((cost) => cost.id === id), ...input, id }
+  })
 }
 
 function errorCode(error: unknown): CommandError {

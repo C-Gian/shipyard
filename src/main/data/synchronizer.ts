@@ -16,6 +16,12 @@ export interface RemoteFiles {
  * changed in both places becomes a conflict: nothing is overwritten.
  */
 export async function synchronize(store: DataStore, remote: RemoteFiles): Promise<void> {
+  await exchange(store, remote)
+  // First the new files, then the old ones go: each step starts from what GitHub has.
+  for (let step = 0; step < 4 && store.migrateFiles(); step++) await exchange(store, remote)
+}
+
+async function exchange(store: DataStore, remote: RemoteFiles): Promise<void> {
   await pull(store, remote)
   // Another PC may write between reading and sending: look again, once.
   if (!(await push(store, remote))) {
@@ -44,19 +50,8 @@ async function pull(store: DataStore, remote: RemoteFiles): Promise<void> {
     const entry = store.entry(path)
     // The owner solved a conflict in the meantime: leave it to the next round.
     if ((entry?.base?.sha ?? null) !== before) return
-    receive(store, path, theirs)
+    store.receive(path, theirs)
   })
-}
-
-function receive(store: DataStore, path: string, theirs: FileVersion | null): void {
-  const entry = store.entry(path)
-  const forget = theirs === null ? undefined : { base: theirs }
-  if (entry?.local === undefined) store.setEntry(path, forget)
-  // The same change made in both places is not a conflict.
-  else if (entry.local === (theirs?.text ?? null)) store.setEntry(path, forget)
-  // Back to the version that my change started from.
-  else if ((theirs?.sha ?? null) === (entry.base?.sha ?? null)) store.setEntry(path, { base: entry.base, local: entry.local })
-  else store.setEntry(path, { base: entry.base, local: entry.local, conflict: { theirs } })
 }
 
 /** False when a file turned out to be changed on GitHub. */

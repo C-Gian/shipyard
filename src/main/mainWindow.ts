@@ -1,16 +1,16 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, screen } from 'electron'
-import { minWindowSize, openingBounds } from './windowBounds'
+import { minWindowSize, restoredBounds } from './windowBounds'
 
 export function createMainWindow(): BrowserWindow {
-  const bounds = openingBounds(screen.getPrimaryDisplay().workArea)
+  const bounds = restoredBounds(screen.getPrimaryDisplay().workArea)
   const window = new BrowserWindow({
     ...bounds,
     minWidth: minWindowSize.width,
     minHeight: minWindowSize.height,
     frame: false,
     show: false,
-    backgroundColor: '#090A0B',
+    backgroundColor: '#08090A',
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
@@ -26,6 +26,8 @@ export function createMainWindow(): BrowserWindow {
   window.setBounds(bounds)
 
   window.once('ready-to-show', () => {
+    // Maximised, not full screen: the Windows taskbar stays visible.
+    window.maximize()
     window.show()
   })
 

@@ -1,17 +1,21 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { possibleServerIssue } from '../../../shared/serverHealth'
+import type { OldServer } from '../../../shared/model'
+import { ErrorText } from '@/components/layout'
+import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/fields'
 import { LinkButton } from '@/components/ui/link-button'
+import { useFormat } from '@/lib/format'
+import { useAction } from '@/lib/hooks'
 import { useNavigation } from '@/lib/navigation'
-import { run, useAppState } from '@/lib/state'
+import { useAppState } from '@/lib/state'
 import { unbroken } from '@/lib/text'
-import { cn } from '@/lib/utils'
 
-/** One notice at a time, the most urgent first. */
+/** Under the search: one notice at a time, the most urgent first. */
 export function Notice() {
   const { t } = useTranslation()
   const { go } = useNavigation()
-  const { projects, servers, mode, connections, sync, newRepositories, network, checks } = useAppState()
+  const { mode, connections, sync, unassigned } = useAppState()
 
   const open = (section: 'connections' | 'data', label = t('common.open')) => (
     <LinkButton
@@ -24,80 +28,80 @@ export function Notice() {
   )
 
   if (sync.conflicts.length > 0)
-    return (
-      <Line tone="slow" text={t('notice.conflict', { count: sync.conflicts.length })}>
-        {open('data')}
-      </Line>
-    )
+    return <Line text={t('notice.conflict', { count: sync.conflicts.length })}>{open('data')}</Line>
   if (mode === 'real') {
     if (connections.tokens.data.status === 'rejected')
-      return (
-        <Line tone="slow" text={t('notice.dataTokenRejected')}>
-          {open('connections', t('common.renew'))}
-        </Line>
-      )
+      return <Line text={t('notice.dataTokenRejected')}>{open('connections', t('connections.renewToken'))}</Line>
     if (connections.tokens.github.status === 'rejected')
-      return (
-        <Line tone="slow" text={t('notice.tokenRejected')}>
-          {open('connections', t('common.renew'))}
-        </Line>
-      )
+      return <Line text={t('notice.tokenRejected')}>{open('connections', t('connections.renewToken'))}</Line>
   }
   if (sync.broken.length > 0)
-    return (
-      <Line tone="slow" text={t('notice.broken', { count: sync.broken.length })}>
-        {open('data')}
-      </Line>
-    )
+    return <Line text={t('notice.broken', { count: sync.broken.length })}>{open('data')}</Line>
+  const [server] = unassigned
+  return server ? <Assign key={server.id} server={server} /> : null
+}
 
-  const server = servers.find(({ id }) => possibleServerIssue(projects.filter((p) => p.serverId === id)))
-  if (server)
-    return (
-      <Line tone="down" text={t('notice.serverIssue', { server: unbroken(server.name) })}>
-        <LinkButton
-          onClick={() => {
-            go({ page: 'servers', serverId: server.id })
-          }}
-        >
-          {t('common.open')}
-        </LinkButton>
-      </Line>
-    )
-
-  const [repository] = newRepositories
-  if (repository === undefined || network === 'offline' || checks.running) return null
+function Line({ text, children }: { text: string; children: ReactNode }) {
   return (
-    <Line text={t('notice.newRepository', { name: unbroken(repository.split('/')[1] ?? repository) })}>
-      <LinkButton
-        onClick={() => {
-          go({ page: 'add', repository })
-        }}
-      >
-        {t('common.add')}
-      </LinkButton>
-      <LinkButton className="text-dim" onClick={() => void run({ type: 'repository/ignore', fullName: repository })}>
-        {t('common.ignore')}
-      </LinkButton>
-    </Line>
+    <div role="status" className="news text-slow">
+      <p>{text}</p>
+      {children}
+    </div>
   )
 }
 
-function Line({ text, tone, children }: { text: string; tone?: 'slow' | 'down'; children: ReactNode }) {
+/** A server of the old version, used by no project or by several: only the owner knows who gets its cost. */
+function Assign({ server }: { server: OldServer }) {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const { projects } = useAppState()
+  const { perform, busy, error } = useAction()
+  const [projectId, setProjectId] = useState('')
+  const users = projects.filter(({ serverId }) => serverId === server.id)
+  const others = projects.filter((project) => !users.includes(project))
+  const price = t(server.renewal.frequency === 'yearly' ? 'cost.aYear' : 'cost.aMonth', {
+    amount: format.money(server.renewal.costCents)
+  })
+
   return (
-    <div
-      role="status"
-      className="mx-2 mb-1.5 flex flex-none flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-line px-3 py-2 text-[15px]/[22px] medium:mx-3 medium:flex-nowrap large:mx-6"
+    <form
+      className="news"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (projectId !== '') void perform({ type: 'server/assign', serverId: server.id, projectId })
+      }}
     >
-      <p
-        className={cn(
-          'min-w-0 flex-auto basis-full wrap-anywhere medium:flex-1 medium:basis-0',
-          tone === 'slow' && 'text-slow',
-          tone === 'down' && 'text-down'
-        )}
-      >
-        {text}
+      <p className="mb-2 basis-full">
+        <span className="block text-ink">{t('notice.assign', { name: unbroken(server.name), price })}</span>
+        <span className="block text-dim">
+          {users.length > 1
+            ? t('notice.assignShared', { projects: users.map(({ name }) => name).join(', ') })
+            : t(projects.length === 0 ? 'notice.assignNone' : 'notice.assignHelp')}
+        </span>
       </p>
-      {children}
-    </div>
+      {projects.length > 0 && (
+        <div className="flex basis-full gap-2">
+          <Select
+            aria-label={t('notice.assignChoose')}
+            className="h-10 bg-raised text-[16px]"
+            value={projectId}
+            onChange={(event) => {
+              setProjectId(event.target.value)
+            }}
+          >
+            <option value="">{t('notice.assignChoose')}</option>
+            {[...users, ...others].map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <Button small primary type="submit" disabled={busy || projectId === ''} className="text-[16px]">
+            {t('notice.assignSave')}
+          </Button>
+        </div>
+      )}
+      <ErrorText error={error} />
+    </form>
   )
 }

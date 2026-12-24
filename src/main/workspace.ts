@@ -1,4 +1,4 @@
-import type { ConnectionsView, HealthView, HistoryView, ReleaseView, RepositoryView, SignalView, SyncView } from '../shared/state'
+import type { ConnectionsView, HealthView, HistoryView, ReleaseView, SignalView, SyncView } from '../shared/state'
 import type { Project } from '../shared/model'
 import type { TokenKind } from '../shared/state'
 import type { DataStore } from './data/dataStore'
@@ -9,8 +9,6 @@ export interface Workspace {
   health(project: Project): HealthView
   history(project: Project): HistoryView | null
   release(project: Project): ReleaseView | null
-  repositories(): RepositoryView[] | null
-  newRepositories(): string[]
   signals(): SignalView[] | null
   network(): 'online' | 'offline'
   checks(): { running: boolean; lastAt: string | null }

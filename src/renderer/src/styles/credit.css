@@ -1,0 +1,199 @@
+/* The line goes on as long as the money does. One column for today and one for each renewal. */
+.run {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) 48px auto;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  min-height: 320px;
+  max-height: 560px;
+  margin-top: var(--block);
+}
+@media (min-height: 1200px) {
+  .run {
+    max-height: 800px;
+  }
+}
+.day {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+.day .column {
+  position: relative;
+}
+.day .column i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% - 24px);
+  max-width: 160px;
+  height: var(--height);
+  border-radius: 8px 8px 0 0;
+  background: var(--color-ink);
+}
+.day.negative .column i {
+  border: 1.5px solid var(--color-slow);
+  border-bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--color-slow) 0 2px, transparent 2px 8px);
+}
+.day .column b {
+  position: absolute;
+  bottom: calc(var(--height) + 8px);
+  left: 0;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 32px;
+  white-space: nowrap;
+}
+.day.negative .column b,
+.day.separate .column b {
+  color: var(--color-dim);
+}
+.day .dot {
+  position: relative;
+}
+.day .dot::before {
+  position: absolute;
+  top: 23px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--color-ink);
+  content: '';
+}
+.day.negative .dot::before,
+.day.edge .dot::before {
+  background: repeating-linear-gradient(90deg, var(--color-control) 0 6px, transparent 6px 14px);
+}
+.day .dot::after {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  content: '';
+}
+.day.negative .dot::after,
+.day.separate .dot::after {
+  border: 2px solid var(--color-control);
+  background: var(--color-bg);
+}
+.day.first .dot::after {
+  border: 0;
+  background: var(--color-slow);
+}
+.day.first .column b,
+.day.first h3,
+.day.first .state {
+  color: var(--color-slow);
+}
+.urgent .day.first .column i {
+  border-color: var(--color-down);
+  background: repeating-linear-gradient(135deg, var(--color-down) 0 2px, transparent 2px 8px);
+}
+.urgent .day.first .dot::after {
+  background: var(--color-down);
+}
+.urgent .day.first .column b,
+.urgent .day.first h3,
+.urgent .day.first .state {
+  color: var(--color-down);
+}
+.day h3 {
+  font-size: 20px;
+  line-height: 32px;
+}
+.day p {
+  padding-right: 16px;
+  color: var(--color-dim);
+  overflow-wrap: anywhere;
+}
+.day p.what {
+  color: var(--color-ink);
+}
+@media (max-width: 1100px) {
+  .run {
+    min-height: 288px;
+  }
+  .day .column b,
+  .day h3 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .day p {
+    padding-right: 8px;
+    font-size: 14px;
+  }
+  .day .column i {
+    width: calc(100% - 8px);
+  }
+}
+
+.balance {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+}
+.balance strong {
+  font-size: 56px;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 64px;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .balance {
+    padding: 16px;
+  }
+  .balance strong {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+.spending {
+  flex: 0 1 auto;
+  min-height: 160px;
+  margin-top: auto;
+  padding: 24px;
+}
+.spending dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  color: var(--color-dim);
+}
+.spending dl > div:first-child {
+  color: var(--color-ink);
+  font-size: 20px;
+  line-height: 32px;
+}
+@media (max-width: 1100px) {
+  .spending {
+    padding: 16px;
+  }
+}
+/* Without a balance there is nothing to draw: only dates and amounts. */
+.run.plain {
+  flex: none;
+  grid-template-rows: 48px auto;
+  min-height: 0;
+}
+.run.plain .day {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+/* Paid in another way: the balance stays the same, so its column is only an outline. */
+.day.separate .column i {
+  border: 2px dashed var(--color-control);
+  border-bottom: 0;
+  background: none;
+}
