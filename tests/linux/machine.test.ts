@@ -157,25 +157,26 @@ describe('when the SSH settings let in only some users', () => {
   })
 })
 
-/** Pasted in a real terminal, as the guide asks: the shell reads the keys one by one. */
-const paste = (text: string): string =>
+/** Pasted in a real terminal, as the guide asks: the shell reads the keys one by one. Gives the lines on screen. */
+const paste = (text: string): string[] =>
   spawnSync('script', ['-qec', 'bash --norc -i', '/dev/null'], {
     encoding: 'utf8',
     input: `${text}exit\n`,
     timeout: 20_000,
     env: { ...process.env, TERM: 'xterm' }
   })
-    // The terminal hides these: they say when a paste may begin and end.
-    .stdout.replaceAll('\u001b[?2004l\r', '')
+    // Marks that a terminal hides: they say when a paste may begin and end.
+    .stdout.replaceAll('\u001b[?2004l', '')
     .replaceAll('\u001b[?2004h', '')
+    .split(/[\r\n]+/)
 
 describe('the command', () => {
   it('works pasted in a terminal, for installing and for undoing', () => {
-    expect(paste(commandText(uninstallCommand(user)))).toContain(`\n${removedLine}`)
+    expect(paste(commandText(uninstallCommand(user)))).toContain(removedLine)
     expect(shell(`id ${user}`).status).not.toBe(0)
-    const stdout = paste(commandText(installCommand(user, publicKey(firstPc, 'first'))))
-    expect(stdout).toMatch(/\n\{"version":1,.*\}\r?\n/)
-    expect(stdout).toMatch(/\n\d+ SHA256:/)
+    const lines = paste(commandText(installCommand(user, publicKey(firstPc, 'first'))))
+    expect(lines.filter((line) => line.startsWith('{"version":1,') && isReading(line))).toHaveLength(1)
+    expect(lines.filter((line) => /^\d+ SHA256:\S{43} /.test(line)).length).toBeGreaterThan(0)
     expect(isReading(ssh([]).stdout)).toBe(true)
   })
 
