@@ -21,8 +21,12 @@ const folder = mkdtempSync(join(tmpdir(), 'shipyard-proof-'))
 const keyFile = join(folder, 'key')
 writeFileSync(keyFile, firstPc.private, { mode: 0o600 })
 
-const shell = (command: string): { status: number | null; stdout: string; stderr: string } =>
-  spawnSync('bash', ['-c', command], { encoding: 'utf8', timeout: 30_000 })
+const shell = (command: string): { status: number | null; stdout: string; stderr: string } => {
+  const result = spawnSync('bash', ['-c', command], { encoding: 'utf8', timeout: 15_000 })
+  // A command that hangs is a failure, never an answer.
+  if (result.error) throw new Error(`${result.error.message}\n${command.slice(0, 200)}\n${result.stdout}\n${result.stderr}`)
+  return result
+}
 const install = (keys = firstPc, name = 'first') => shell(commandText(installCommand(user, publicKey(keys, name))))
 const uninstall = () => shell(commandText(uninstallCommand(user)))
 
@@ -75,7 +79,9 @@ describe('the key of Shipyard on a real Ubuntu', () => {
     const { stdout, stderr } = ssh(['-tt', '-o', 'LogLevel=INFO'], [], 'id; echo HACKED\nexit\n')
     expect(stderr).toMatch(/PTY allocation request failed/)
     expect(stdout).not.toMatch(/uid=|HACKED/)
-    expect(isReading(stdout)).toBe(true)
+    expect(stdout.trim() === '' || isReading(stdout)).toBe(true)
+    // Nor a shell without a terminal.
+    expect(isReading(ssh(['-T'], [], 'id; echo HACKED\nexit\n').stdout)).toBe(true)
   })
 
   it.each([

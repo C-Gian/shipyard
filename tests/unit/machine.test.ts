@@ -1,4 +1,7 @@
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { commandSchema } from '../../src/shared/commands'
 import {
@@ -10,7 +13,7 @@ import {
   machineUserSchema,
   type MachineReading
 } from '../../src/shared/machine'
-import { commandText, installCommand, uninstallCommand } from '../../src/shared/machineSetup'
+import { commandText, installCommand, readScript, uninstallCommand } from '../../src/shared/machineSetup'
 import { goodReading } from './sshServer'
 
 const reading = (available: number, used: number): MachineReading =>
@@ -72,6 +75,8 @@ describe('names, addresses and users', () => {
   })
 })
 
+const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash'
+
 describe('the commands for the machine', () => {
   const key = 'ssh-ed25519 AAAAinvented shipyard-000000'
   const install = commandText(installCommand('shipyard', key))
@@ -90,10 +95,21 @@ describe('the commands for the machine', () => {
     }
   })
 
+  // Git Bash has enough of /proc to try the script on Windows too.
+  it('contain a script that prints a good reading, and writes no file', () => {
+    // In awk, a ">" inside printf writes a file instead of comparing.
+    expect(readScript).not.toMatch(/printf [^;}]*[^-]>/)
+    const folder = mkdtempSync(join(tmpdir(), 'shipyard-script-'))
+    const { stdout, stderr } = spawnSync(bash, ['-s'], { input: readScript, encoding: 'utf8', cwd: folder })
+    expect(stderr).toBe('')
+    expect(machineReadingSchema.safeParse(JSON.parse(stdout)).error).toBeUndefined()
+    expect(readdirSync(folder)).toEqual([])
+    rmSync(folder, { recursive: true })
+  })
+
   // The real try is on Ubuntu: tests/linux. Here, only that every line can be read.
   it.each([install, uninstall])('are written correctly', (text) => {
     const body = text.split('\n').slice(1, -2).join('\n')
-    const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash'
     const { status, stderr } = spawnSync(bash, ['-n'], { input: body, encoding: 'utf8' })
     expect(stderr).toBe('')
     expect(status).toBe(0)

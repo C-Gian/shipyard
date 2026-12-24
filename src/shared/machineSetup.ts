@@ -4,14 +4,14 @@ const home = '/var/lib/shipyard-monitor'
 const tool = '/usr/local/lib/shipyard-monitor'
 
 /** The only thing that the key can start. It takes no input, writes nothing and answers in JSON. */
-const script = String.raw`#!/bin/sh
+export const readScript = String.raw`#!/bin/sh
 # Shipyard: prints how this machine is doing. It reads only, and takes no input.
 PATH=/usr/bin:/bin; LC_ALL=C; export PATH LC_ALL
 cpu() { awk '/^cpu / { for (i = 2; i <= 9; i++) t += $i; printf "%.0f %.0f", t, $5 + $6 }' /proc/stat; }
 before=$(cpu); sleep 1; after=$(cpu)
-now=$(echo "$before $after" | awk '{ t = $3 - $1; p = t > 0 ? 100 * (1 - ($4 - $2) / t) : 0; printf "%.1f", p < 0 ? 0 : p > 100 ? 100 : p }')
+now=$(echo "$before $after" | awk '{ t = $3 - $1; p = t > 0 ? 100 * (1 - ($4 - $2) / t) : 0; if (p < 0) p = 0; if (p > 100) p = 100; printf "%.1f", p }')
 memory=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "{\"total\":%.0f,\"available\":%.0f}", t, a }' /proc/meminfo)
-disk=$(df -Pk / | awk 'NR == 2 { printf "{\"total\":%.0f,\"used\":%.0f,\"available\":%.0f}", $2, $3, $4 }')
+disk=$(df -Pk / | awk 'NR == 2 { printf "{\"total\":%.0f,\"used\":%.0f,\"available\":%.0f}", $(NF - 4), $(NF - 3), $(NF - 2) }')
 load=$(awk '{ printf "[%s,%s,%s]", $1, $2, $3 }' /proc/loadavg)
 uptime=$(awk '{ printf "%.0f", $1 }' /proc/uptime)
 restart=false; if [ -e /run/reboot-required ]; then restart=true; fi
@@ -48,7 +48,7 @@ export function installCommand(user: string, publicKey: string): CommandPart<(ty
 fi`,
     user: `id "$user" >/dev/null 2>&1 || useradd --system --user-group --no-create-home --home-dir "$home" --shell /bin/sh --password '*' "$user"`,
     folders: `install -d -o root -g root -m 755 "$tool" "$home" "$home/.ssh"`,
-    script: `cat > "$tool/read.new" <<'READ'\n${script}\nREAD`,
+    script: `cat > "$tool/read.new" <<'READ'\n${readScript}\nREAD`,
     scriptOwner: `chown root:root "$tool/read.new"\nchmod 755 "$tool/read.new"\nmv "$tool/read.new" "$tool/read"`,
     key: `keys="$home/.ssh/authorized_keys"
 touch "$keys"
