@@ -153,7 +153,8 @@ describe('the command', () => {
   })
 
   it('leaves a user of somebody else alone', () => {
-    shell('sudo useradd --create-home --home-dir /srv/someone someone')
+    // Without --create-home: on GitHub the model folder it copies is huge.
+    expect(shell('sudo useradd --home-dir /srv/someone someone && sudo mkdir /srv/someone').status).toBe(0)
     const { status, stderr } = shell(commandText(installCommand('someone', publicKey(firstPc, 'first'))))
     expect(status).not.toBe(0)
     expect(stderr).toContain('Nothing was changed')
